@@ -2,7 +2,9 @@
 
 An independent implementation of [LusoCryptoLabs’ Cells contracts](https://github.com/LusoCryptoLabs/cells-contracts/tree/6d29dab2770fa0980e13b9cbeefff0c844ef4101) by tecmeup123, LCL and contributors. The Rust reference is `6d29dab2`. Both the [original](licenses/LusoCryptoLabs-MIT) and [new contributions](LICENSE) use MIT.
 
-The [CellScript module](src/contracts.cell) implements the four on-chain programs for the version 3 name registry. **91 of 92** independently constructed CKB-VM pairs agree on acceptance. A synthetic pair of headers sharing their DAO fields exposes a registration restriction. The [report](docs/VERIFICATION.md) separates that case from the aggregate measurements. This project has no production or formal equivalence claim.
+**[Current 0.40 replay](research/current/README.md)** reproduces 96/96 exact VM exits, 191/191 executed upstream integration tests and a signed Data2 and Type-ID purchase. Run `./research/current/replay.sh` from a full clone. The root sources and historical ledgers preserve the initial experiment.
+
+The [CellScript module](src/contracts.cell) implements the four on-chain programs for the version 3 name registry. At the original pin, **91 of 92** independently constructed CKB-VM pairs agree on acceptance. A synthetic pair of headers sharing their DAO fields exposes a registration restriction. The [report](docs/VERIFICATION.md) separates that case from the aggregate measurements. This project has no production or formal equivalence claim.
 
 ## Maintainer Invitation
 

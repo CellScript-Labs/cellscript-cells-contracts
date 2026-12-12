@@ -17,8 +17,13 @@ checkout() {
 }
 
 mkdir -p .deps
-checkout .deps/cellscript https://github.com/CellScript-Labs/CellScript.git "$(cat compiler.rev)"
 checkout .deps/cells-contracts https://github.com/LusoCryptoLabs/cells-contracts.git "$(cat upstream.rev)"
+if [[ ${1:-} == --current ]]; then
+  checkout .deps/ckb https://github.com/nervosnetwork/ckb.git "$(cat node/ckb.rev)"
+  checkout .deps/ckb-sdk-rust https://github.com/nervosnetwork/ckb-sdk-rust.git "$(cat research/admission/sdk.rev)"
+  exit 0
+fi
+checkout .deps/cellscript https://github.com/CellScript-Labs/CellScript.git "$(cat compiler.rev)"
 if [[ ${1:-} == --header ]]; then
   checkout .deps/roadmap https://github.com/CellScript-Labs/CellScript.git "$(cat research/header/compiler.rev)"
 fi

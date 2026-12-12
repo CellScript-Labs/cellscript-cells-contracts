@@ -1,0 +1,473 @@
+[
+  {
+    "artifact_metadata_schema": 1,
+    "checker_passed": true,
+    "compiler": "6e44386868ec47ae9fad944c1b24ecc60893347f",
+    "direct_group": {
+      "active_script_group": "type-group",
+      "cell_dep_sources": [],
+      "entry_kind": "action",
+      "group_kind": "type",
+      "group_scoped_sources": [
+        "GroupInput",
+        "GroupOutput"
+      ],
+      "header_dep_sources": [],
+      "input_sources": [
+        "GroupInput",
+        "Input"
+      ],
+      "output_sources": [
+        "GroupOutput",
+        "Output"
+      ],
+      "selected_sources": [
+        "CurrentScript",
+        "GroupInput",
+        "GroupOutput",
+        "Input",
+        "Output",
+        "SourceView"
+      ],
+      "source_encoding": "ckb-source-group-high-bit"
+    },
+    "effects": {
+      "context_reads": [
+        {
+          "access": "script",
+          "source": {
+            "kind": "current-script"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "since",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "out-point",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "since",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "output"
+          }
+        }
+      ],
+      "lifecycle_ops": [],
+      "process_ops": []
+    },
+    "elf_bytes": 14656,
+    "elf_sha256": "8004dac63a3d4d74019e260da31a823f767d57f981e3b8b17866bb0976831167",
+    "entry": "price-cell-type",
+    "proof_records": 26,
+    "semantic_equivalence_claimed": false,
+    "strict_issues": 0
+  },
+  {
+    "artifact_metadata_schema": 1,
+    "checker_passed": true,
+    "compiler": "6e44386868ec47ae9fad944c1b24ecc60893347f",
+    "direct_group": {
+      "active_script_group": "lock-group",
+      "cell_dep_sources": [],
+      "entry_kind": "lock",
+      "group_kind": "lock",
+      "group_scoped_sources": [],
+      "header_dep_sources": [],
+      "input_sources": [],
+      "output_sources": [],
+      "selected_sources": [],
+      "source_encoding": "ckb-source-group-high-bit"
+    },
+    "effects": {
+      "context_reads": [
+        {
+          "access": "script",
+          "source": {
+            "kind": "current-script"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "output"
+          }
+        }
+      ],
+      "lifecycle_ops": [],
+      "process_ops": []
+    },
+    "elf_bytes": 18056,
+    "elf_sha256": "8adadba1a26cb688bc05d24eee7929088d1a567482456075759ef5116dcdb8e5",
+    "entry": "sale-lock",
+    "proof_records": 59,
+    "semantic_equivalence_claimed": false,
+    "strict_issues": 0
+  },
+  {
+    "artifact_metadata_schema": 1,
+    "checker_passed": true,
+    "compiler": "6e44386868ec47ae9fad944c1b24ecc60893347f",
+    "direct_group": {
+      "active_script_group": "lock-group",
+      "cell_dep_sources": [],
+      "entry_kind": "lock",
+      "group_kind": "lock",
+      "group_scoped_sources": [],
+      "header_dep_sources": [],
+      "input_sources": [],
+      "output_sources": [],
+      "selected_sources": [],
+      "source_encoding": "ckb-source-group-high-bit"
+    },
+    "effects": {
+      "context_reads": [],
+      "lifecycle_ops": [],
+      "process_ops": []
+    },
+    "elf_bytes": 656,
+    "elf_sha256": "56dacfb7724d435793ff1122df48c2f0f900f10af6cb6eb320ea21888952f773",
+    "entry": "account-lock",
+    "proof_records": 0,
+    "semantic_equivalence_claimed": false,
+    "strict_issues": 0
+  },
+  {
+    "artifact_metadata_schema": 1,
+    "checker_passed": true,
+    "compiler": "6e44386868ec47ae9fad944c1b24ecc60893347f",
+    "direct_group": {
+      "active_script_group": "type-group",
+      "cell_dep_sources": [],
+      "entry_kind": "action",
+      "group_kind": "type",
+      "group_scoped_sources": [
+        "GroupInput",
+        "GroupOutput"
+      ],
+      "header_dep_sources": [],
+      "input_sources": [
+        "GroupInput",
+        "Input"
+      ],
+      "output_sources": [
+        "GroupOutput",
+        "Output"
+      ],
+      "selected_sources": [
+        "CurrentScript",
+        "GroupInput",
+        "GroupOutput",
+        "Input",
+        "Output",
+        "SourceView"
+      ],
+      "source_encoding": "ckb-source-group-high-bit"
+    },
+    "effects": {
+      "context_reads": [
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "script",
+          "source": {
+            "kind": "current-script"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "since",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "header",
+          "source": {
+            "kind": "header-dep"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "header",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "since",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "witness",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "transaction",
+          "source": {
+            "kind": "transaction"
+          }
+        }
+      ],
+      "lifecycle_ops": [],
+      "process_ops": []
+    },
+    "elf_bytes": 53648,
+    "elf_sha256": "dacd5260767a08e6168a68c31a1a87a2d6d5f9decddd1f33db9852973eb7ea60",
+    "entry": "account-cell-type",
+    "proof_records": 312,
+    "semantic_equivalence_claimed": false,
+    "strict_issues": 0
+  }
+]

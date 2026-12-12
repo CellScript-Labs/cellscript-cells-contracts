@@ -39,3 +39,9 @@ The [paired history](docs/signed.json) uses zero bytes at registration index 2 a
 ## Development replay for CELLS-01, 02, 06 and 07
 
 The [optional local replay](research/interop/README.md) uses `2d386722` to compile the exact creating-header lookup under independent checking. This brings the paired verdicts to 92/92 and preserves the signed raw zero-byte positions. A second CLI at `7278fd75` accepts the previously conflicting combined purchase while preserving deployment-line checks and all signed bytes. These observations are scoped to the specific development pins. The unchanged public compiler boundaries above still apply.
+
+## Unified replay at 6e4438686
+
+Run [the current replay](research/current/README.md) to check CELLS-01, 02, 03, 06 and 07 together. The exact header selection, typed sale guards, mixed independent purchase and raw zero-byte witnesses all pass on this pin. All 191 executed upstream assertions pass without projecting expected codes. The full sale path still requires independent Type-ID admission. Developer mode keeps that Lock external.
+
+CELLS-04 remains open. On the same compiler, typed guards add 2 to 14 cycles to successful sales and save 9 to 24 on refusals, with equal ELF length and observed stack. The account Type uses 53,648 ELF bytes and 13,312 guest stack bytes versus 44,072 and 2,272 for Rust. The older 60,632 and 17,840 measurements use a different compiler and header implementation. A single optimization cannot be credited for the difference. CELLS-05 remains outside this experiment.

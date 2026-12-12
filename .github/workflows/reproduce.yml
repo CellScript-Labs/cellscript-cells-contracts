@@ -35,3 +35,18 @@ jobs:
       - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy
       - run: ./research/admission/replay.sh
       - run: CARGO_TARGET_DIR=target/admission CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --manifest-path research/admission/Cargo.toml --all-targets --locked -- -D warnings
+
+  current:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22.18.0"
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools libisl23 libmpc3
+      - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt
+      - run: ./research/current/replay.sh

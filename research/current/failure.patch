@@ -1,0 +1,131 @@
+--- a/src/contracts.cell
++++ b/src/contracts.cell
+@@ -5,0 +6,8 @@
++error SaleError {
++    Encoding = 1,
++    BadArgs = 2,
++    Unpaid = 3,
++    FeeUnpaid = 4,
++    NotByTypeId = 5,
++}
++
+@@ -196 +204 @@
+-private fn sale_status() -> u64 {
++private fn sale_allowed() -> bool {
+@@ -198 +206 @@
+-    if ckb::cell_lock_size(group) != ARGS + 40 { return 2; }
++    require ckb::cell_lock_size(group) == ARGS + 40 else SaleError::BadArgs;
+@@ -205,4 +213,4 @@
+-    if current == n { return 1; }
+-    if cancelled(current) { return 0; }
+-    if offer_amount(current) == 0 { return 2; }
+-    if ckb::cell_lock_hash_type(group) as u64 != 1 { return 5; }
++    require current != n else SaleError::Encoding;
++    if cancelled(current) { return true; }
++    require offer_amount(current) != 0 else SaleError::BadArgs;
++    require ckb::cell_lock_hash_type(group) as u64 == 1 else SaleError::NotByTypeId;
+@@ -222,3 +230,3 @@
+-    if paid < owed { return 3; }
+-    if paid_treasury() < total_fees(code) { return 4; }
+-    return 0;
++    require paid >= owed else SaleError::Unpaid;
++    require paid_treasury() >= total_fees(code) else SaleError::FeeUnpaid;
++    return true;
+@@ -228 +236 @@
+-    sale_status() == 0
++    sale_allowed()
+--- a/tests/paired.rs
++++ b/tests/paired.rs
+@@ -259 +259 @@
+-        self.run(entry, name, (exit, if entry == SALE && exit != 0 { 5 } else { exit }), build)
++        self.run(entry, name, (exit, exit), build)
+@@ -342,0 +343,4 @@
++            ("both-short", 10_000 * CKB, 1, 3),
++            ("cancel-wrong-args", 10_000 * CKB, 1, 2),
++            ("data-buy", 10_000 * CKB, 1, 5),
++            ("cancel-data", 10_000 * CKB, 1, 0),
+@@ -346 +350 @@
+-                if name == "wrong-args" {
++                if matches!(name, "wrong-args" | "cancel-wrong-args") {
+@@ -349 +353,6 @@
+-                let offer = args(&f.sale, a);
++                let listing = if matches!(name, "data-buy" | "cancel-data") {
++                    f.ctx.build_script_with_hash_type(&point(900), ScriptHashType::Data2, Bytes::new()).unwrap()
++                } else {
++                    f.sale.clone()
++                };
++                let offer = args(&listing, a);
+@@ -363 +372 @@
+-                        _ => count * payout - u64::from(name == "seller-short"),
++                        _ => count * payout - u64::from(matches!(name, "seller-short" | "both-short")),
+@@ -368 +377,5 @@
+-                            cell(&f.treasury, None, count * fee - u64::from(name == "fee-short")),
++                            cell(
++                                &f.treasury,
++                                None,
++                                count * fee - u64::from(matches!(name, "fee-short" | "both-short")),
++                            ),
+@@ -612 +625 @@
+-    assert_eq!(suite.rows.len(), 92);
++    assert_eq!(suite.rows.len(), 96);
+--- a/node/src/main.rs
++++ b/node/src/main.rs
+@@ -369,7 +369 @@
+-    rejected.push(reject(
+-        short,
+-        "seller payout short by one shannon",
+-        "Inputs[1].Lock",
+-        &sale_code,
+-        if native { 5 } else { 3 },
+-    )?);
++    rejected.push(reject(short, "seller payout short by one shannon", "Inputs[1].Lock", &sale_code, 3)?);
+@@ -379,7 +373 @@
+-    rejected.push(reject(
+-        short,
+-        "sale treasury short by one shannon",
+-        "Inputs[1].Lock",
+-        &sale_code,
+-        if native { 5 } else { 4 },
+-    )?);
++    rejected.push(reject(short, "sale treasury short by one shannon", "Inputs[1].Lock", &sale_code, 4)?);
+--- a/node/src/receipts.rs
++++ b/node/src/receipts.rs
+@@ -205,2 +205,2 @@
+-        ("Inputs[1].Lock", &sale_code, if native { 5 } else { 3 }),
+-        ("Inputs[1].Lock", &sale_code, if native { 5 } else { 4 }),
++        ("Inputs[1].Lock", &sale_code, 3),
++        ("Inputs[1].Lock", &sale_code, 4),
+--- a/research/admission/src/main.rs
++++ b/research/admission/src/main.rs
+@@ -379,8 +379,4 @@
+-            assert_eq!(report.status, "failed");
+-            let [conflict] = report.conflicts.as_slice() else { panic!("unexpected conflicts {:?}", report.conflicts) };
+-            assert_eq!(conflict.code, "PB209");
+-            assert_eq!(conflict.key, "target-profile");
+-            assert!(materialize_protocol_bundle_report(&serde_json::to_vec(&report).unwrap()).is_err());
+-            result[mode] = json!({"admitted":false,"conflicts":report.conflicts,
+-                "line_admission":report.evidence.deployment_line_admission});
+-            continue;
++            assert_eq!(
++                serde_json::to_value(&report.evidence.deployment_line_admission).unwrap(),
++                json!({"sale":"verified"})
++            );
+--- a/research/admission/check.mjs
++++ b/research/admission/check.mjs
+@@ -69,3 +69 @@
+-    assert.equal(item.mixed.admitted, false)
+-    assert.deepEqual(item.mixed.conflicts.map(c => c.code), ['PB209'])
+-    assert.deepEqual(item.mixed.line_admission, { sale: 'verified' })
++    assert.equal(item.mixed.assurance, 'independent')
+@@ -73 +71 @@
+-    modes.push('sale-only')
++    modes.push('sale-only', 'mixed')
+@@ -77 +75 @@
+-    assert.deepEqual(review.groups.map(g => g.artifact), mode === 'sale-only' ? ['sale'] : expected)
++    assert.deepEqual(review.groups.map(g => g.artifact), mode === 'sale-only' ? ['sale'] : mode === 'mixed' ? [...expected, 'sale'] : expected)
+@@ -79 +77 @@
+-    assert.equal(review.line_expectations.length, mode === 'sale-only' ? 2 : 0)
++    assert.equal(review.line_expectations.length, ['mixed', 'sale-only'].includes(mode) ? 2 : 0)
+@@ -96 +94 @@
+-assert.equal(seen, 15)
++assert.equal(seen, 16)
