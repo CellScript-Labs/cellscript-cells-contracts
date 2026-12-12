@@ -1,0 +1,77 @@
+--- a/src/contracts.cell
++++ b/src/contracts.cell
+@@ -756,5 +756,4 @@
+-// CKB exposes the committed input header only if it is in HeaderDeps.
+-// Find an unambiguous timestamp even when that header is not the first.
+-// A rate alone is insufficient. Require the full DAO field match, and
+-// reject different timestamps for any equal rate until the compiler
+-// exposes direct Input header timestamps.
++// Resolve the creating block by the hash of the exact packed CKB Header.
++// Extra dependencies may share any subset of fields, including the entire DAO.
++private resource CommitCell has store { opening: Hash, }
++
+@@ -765,4 +764,2 @@
+-    let cell = source::input(index);
+-    let target = dao::input_accumulated_rate(cell);
+-    let mut selected: u64 = count;
+-    let mut now: u64 = MAX_VALUE;
++    let commit = ckb::input::<CommitCell>(index);
++    let hash = commit.creation_header_hash;
+@@ -770,9 +767,2 @@
+-        let header = source::header_dep(j);
+-        if dao::accumulated_rate(header) == target {
+-            let seconds = ckb::timestamp_millis_to_u64(ckb::header_dep(j).timestamp) / 1000;
+-            if selected == count {
+-                now = seconds;
+-                selected = j;
+-            }
+-            if now != seconds { return MAX_VALUE; }
+-        }
++        let header = ckb::header_dep(j);
++        if header.hash == hash { return ckb::timestamp_millis_to_u64(header.timestamp) / 1000; }
+@@ -780,3 +770 @@
+-    if selected == count { return MAX_VALUE; }
+-    dao::require_header_dep_for_input(cell, source::header_dep(selected));
+-    return now;
++    return MAX_VALUE;
+@@ -784 +771,0 @@
+-
+--- a/tests/paired.rs
++++ b/tests/paired.rs
+@@ -441 +441 @@
+-            self.run(ACCOUNT, name, (exit, if name == "ambiguous-time" { 4 } else { exit }), |f| {
++            self.pair(ACCOUNT, name, exit, |f| {
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -309,0 +310 @@
++ "base64 0.22.1",
+--- a/node/src/main.rs
++++ b/node/src/main.rs
+@@ -20 +20 @@
+-    if review() { hex0x(packed::WitnessArgs::default().as_slice()) } else { "0x".into() }
++    "0x".into()
+--- a/research/admission/src/main.rs
++++ b/research/admission/src/main.rs
+@@ -183,0 +184,4 @@
++        if raw.raw_data().is_empty() {
++            slots.push(json!({"raw":{"schema_hash":hash(b"cells-v3-empty"), "commitment":hash(b""),"bytes":"0x"}}));
++            continue;
++        }
+@@ -326,0 +331,13 @@
++        }
++        for (index, slot) in slots.iter().enumerate() {
++            if let Some(raw) = slot.get("raw") {
++                assert_eq!(raw["bytes"], "0x");
++                let owner = if step == "register" {
++                    "hold"
++                } else if active.contains(&0) {
++                    "sale"
++                } else {
++                    "accounts"
++                };
++                input["witnesses"].as_array_mut().unwrap().push(json!({"artifact":owner,"name":"fixed-empty","index":index,"field":"raw","ownership":"exclusive-write","abi":raw["schema_hash"],"value_commitment":raw["commitment"],"signing_domain":"fixed-empty-outside-secp-group"}));
++            }
+--- a/research/admission/check.mjs
++++ b/research/admission/check.mjs
+@@ -44,0 +45 @@
++  if (raw === "0x") { assert.equal(slot.raw.bytes,"0x"); return }

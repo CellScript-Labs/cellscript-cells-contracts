@@ -36,3 +36,6 @@ Check deployment evidence independently for every artifact, then test compatibil
 ## CELLS-07 · Medium · Empty positions beside signed V3 witnesses
 
 The [paired history](docs/signed.json) uses zero bytes at registration index 2 and purchase index 1. The selected public SDK revision models WitnessArgs fields only. The [SDK cohort](research/admission/evidence.json) constructs canonical empty WitnessArgs at these positions before signing and executes a separate real transaction lifecycle. This is a deliberate producer choice. It cannot reconstruct the original zero-byte witness without a raw transport representation. Preserve all V3 fields and avoid rewriting an existing signed transaction. The generated entry-contract encoders report no extra payload on each of the four entries.
+## Development replay for CELLS-01, 02, 06 and 07
+
+The [optional local replay](research/interop/README.md) uses `2d386722` to compile the exact creating-header lookup under independent checking. This brings the paired verdicts to 92/92 and preserves the signed raw zero-byte positions. A second CLI at `7278fd75` accepts the previously conflicting combined purchase while preserving deployment-line checks and all signed bytes. These observations are scoped to the specific development pins. The unchanged public compiler boundaries above still apply.
