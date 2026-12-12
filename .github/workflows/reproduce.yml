@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+name: Reproduce
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools libisl23 libmpc3
+      - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy
+      - run: ./scripts/check.sh
+      - run: CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked --all-targets -- -D warnings

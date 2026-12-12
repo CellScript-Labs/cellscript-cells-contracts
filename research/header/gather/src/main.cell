@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MIT
+module example::gather;
+
+private resource CommitCell has store { opening: Hash, }
+
+private fn commitment() -> Hash {
+    let offsets: Vec<u64> = [ckb::cell_count(source::input(0)), 8];
+    let lengths: Vec<u64> = [ckb::cell_count(source::input(0)), 4];
+    let empty: Vec<u8> = [];
+    return ckb::transaction_blake2b_gather(offsets, lengths, empty, empty);
+}
+
+public action inspect() -> u64 {
+    let commit = ckb::input::<CommitCell>(0);
+    let header = ckb::header_dep(0);
+    if commit.creation_header_hash != header.hash { return 1; }
+    if commitment() != ckb::current_script_hash() { return 2; }
+    return 0;
+}

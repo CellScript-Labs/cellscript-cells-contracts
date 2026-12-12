@@ -1,0 +1,16 @@
+version = 5
+schema = "cellscript-lock-v0.30-single-package-coordinate-v1"
+resolver_model = "single-package-coordinate-v1"
+
+[package]
+edition = "2027"
+name = "gather"
+version = "0.1.0"
+source_hash = "c509fe9112153d22a3e2b5e8c5907f85dbcb4aee3dd68b9c50decf5d61d453db"
+compiler_requirement = ">=0.33.0-alpha.2"
+resolver_compiler_version = "0.33.0-alpha.2"
+
+[root]
+manifest_digest = "sha256:f0905c62b156cc72bd878d2c8aaa1d7d4e6c1e12906011881b143c4b5ff966b6"
+
+[dependencies]

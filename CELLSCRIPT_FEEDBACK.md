@@ -1,0 +1,29 @@
+# CellScript feedback register
+
+The execution baseline is [1f465296](compiler.rev). The [second pin](research/header/compiler.rev) is a public development build. These findings come from real registry and sale programs, with the specific limitations below.
+
+## CELLS-01 · High · Committed input timestamp
+
+A registration must enforce its prepaid term against the timestamp of the block that created the commitment. The public baseline exposes typed HeaderDep timestamps and the input's DAO field through `dao::input_accumulated_rate` and `dao::require_header_dep_for_input`. A field match does not authenticate the chosen timestamp when two headers share that field.
+
+After `./scripts/check.sh`, inspect `register`, `two-headers` and `ambiguous-time` in [the pair ledger](docs/measurements.json). The first two succeed in both builds. The last exits 0 in Rust and 4 in CellScript. The implementation refuses different seconds at the same accumulated rate, then verifies all 32 DAO bytes against the first candidate. It can also refuse a same-rate candidate with different DAO bytes. The input-header syscall itself can fail before a business error is returned. These are explicit compatibility limits of the conservative fallback.
+
+Prefer a verified input header timestamp or the exact packed header hash followed by a checked HeaderDep lookup. Keep the collision and missing-dependency cases permanently. The newer compiler exposes the hash, with an independent checker blocker below.
+
+## CELLS-02 · High · Checker rejection combining header identity and transaction gather
+
+Run [the small reproducer](research/header/gather/src/main.cell) with `./research/header/replay.sh`. It compiles a Type action that reads a committed header hash and gathers transaction bytes. Compiler `1fa187210bfbf84f3fd559cad11b5bdc9a1d02dc` reports E2400 / V2420 in `__ckb_transaction_blake2b_gather`, specifically a write without private stack provenance. A full account build selecting the creation header by hash also fails, at offset `0x194f8`. The same combination was rejected by `fa36f7cd0` and the development CLI `c4a998a8`. Gathering alone compiles.
+
+Expected behavior is independently validated descriptor stores bounded by the helper's private frame. Examine the emitted checks on the descriptor index and multiplication by 24, with a 128-byte header and at most 258 descriptors. Reject any mutation invalidating those bounds. The reproducer exercises compilation only. It has no deployment role. Neither checkout disables the checker.
+
+## CELLS-03 · Medium · Boolean Lock failures
+
+The upstream sale program distinguishes invalid arguments (2), missing seller payment (3), missing treasury funds (4) and a non-Type listing (5). `sale_status()` retains each identity internally. At the Lock boundary all four become `false`, producing assertion exit 5. This affects 15 exact test assertions under the [unchanged suite](scripts/replay.sh) and eight independent VM rows. See [the generic Failure ABI discussion](https://github.com/CellScript-Labs/CellScript/issues/143). Preserve default authorization behavior and permit explicit nonzero mappings without changing the script group.
+
+## CELLS-04 · Medium · Code size and stack cost
+
+[The corpus](docs/VERIFICATION.md) records 60,632 versus 44,072 ELF bytes and 17,840 versus 2,272 bytes of observed stack in the account group. The three-listing sale path costs 134,502 versus 110,740 cycles. Dynamic commitments require only four transaction spans here, while the gather helper reserves 6,320 bytes for the general case. This is a candidate for size specialization where cardinality is statically known. Preserve independent validation and compare actual CKB-VM observations, including both successful and rejected cases.
+
+## CELLS-05 · Low · Temporal migration and diagnostics
+
+The action must inspect exact `since` flag bits before accepting a delay. Raw `ckb::input_since_at` remains supported in the selected source but emits W3012. Its suggested typed replacement requires a typed input projection and careful retention of malformed-flag behavior. Keep the absolute and relative time controls when changing this interface. The standalone CLI also reports only the number of diagnostics in some multi-error runs. The Rust driver emits the full structured diagnostics to help reproduce failures.
