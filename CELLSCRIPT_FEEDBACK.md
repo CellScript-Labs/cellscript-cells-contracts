@@ -27,3 +27,12 @@ The upstream sale program distinguishes invalid arguments (2), missing seller pa
 ## CELLS-05 · Low · Temporal migration and diagnostics
 
 The action must inspect exact `since` flag bits before accepting a delay. Raw `ckb::input_since_at` remains supported in the selected source but emits W3012. Its suggested typed replacement requires a typed input projection and careful retention of malformed-flag behavior. Keep the absolute and relative time controls when changing this interface. The standalone CLI also reports only the number of diagnostics in some multi-error runs. The Rust driver emits the full structured diagnostics to help reproduce failures.
+## CELLS-06 · High · Mixed Data2 and Type-hash composition
+
+The 1fa18721 [signed purchase](research/admission/signed.json) consumes an account under a Data2 Type and Lock together with the mandatory Type-ID-bound sale Lock. Its independent sale receipt and separate Type ID admission Cell are both verified. The exact combined [Architect replay](research/admission/README.md) returns only PB209. The compiler compares complete target profile digests in `src/protocol_bundle.rs`. The two targets differ in name and deployment hash types, with identical chain, VM, ISA, syscall, serialization and ABI fields.
+
+Check deployment evidence independently for every artifact, then test compatibility of the actual shared execution requirements. Keep exact artifact and profile identities. The current tests require rejection of missing or changed admission commitments. They also require identical packed bytes in the independent sale and account projections. Developer mode requires a data-hash deployment, so the Type-ID-bound seller remains external there.
+
+## CELLS-07 · Medium · Empty positions beside signed V3 witnesses
+
+The [paired history](docs/signed.json) uses zero bytes at registration index 2 and purchase index 1. The selected public SDK revision models WitnessArgs fields only. The [SDK cohort](research/admission/evidence.json) constructs canonical empty WitnessArgs at these positions before signing and executes a separate real transaction lifecycle. This is a deliberate producer choice. It cannot reconstruct the original zero-byte witness without a raw transport representation. Preserve all V3 fields and avoid rewriting an existing signed transaction. The generated entry-contract encoders report no extra payload on each of the four entries.

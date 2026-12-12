@@ -36,3 +36,9 @@ CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked --all-targets
 ```
 
 The check script reproduces the [compiler records](docs/compiler.json), the unchanged test results, the explicitly projected sale exits and the [per-transaction measurements](docs/measurements.json). A separate [checker reproducer](research/header/replay.sh) uses a newer public compiler.
+
+## Working with existing CKB scripts
+
+[The local-node history](docs/SIGNED.md) covers two deployments and fourteen signed operations, including a purchase under a genuine Type ID and a registration with a real 60-second maturity delay. Run `./scripts/signed.sh` to verify it.
+
+[The independent SDK history](research/admission/README.md) exercises seven signed transactions in Developer and Architect modes. It requires Node 22.18.0 or newer. A separate admission Cell authenticates the Type-ID-bound sale version. The mixed Data2 and Type-hash bundle still produces PB209 on that compiler. Both projections reconstruct the same purchase. Run `./research/admission/replay.sh` to reproduce the boundary.
