@@ -69,3 +69,12 @@ The [new signed study](research/fused-conditions/) reproduces the
 earlier proof and effect digests, with 16 commits including setup and
 12 matching refusals. Changed ELFs require fresh deployment identities
 and signatures. Retain the separate program and receipt manifests.
+
+## Heterogeneous profiles at 48f9aa41b
+
+An older driver expected PB209 for a verified Type ID sale beside
+two Data2 programs. The [new replay](research/dual-sdk/) requires
+the full signed purchase and both deployment-line commitments.
+It reuses the mixed-profile assertion from the current study and
+retains the missing and stale admission checks. The original PB209
+measurement remains available under its own revision.

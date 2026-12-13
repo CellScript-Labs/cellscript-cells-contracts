@@ -1,0 +1,34 @@
+--- a/research/admission/src/main.rs
++++ b/research/admission/src/main.rs
+@@ -362,8 +362,4 @@
+-            assert_eq!(report.status, "failed");
+-            let [conflict] = report.conflicts.as_slice() else { panic!("unexpected conflicts {:?}", report.conflicts) };
+-            assert_eq!(conflict.code, "PB209");
+-            assert_eq!(conflict.key, "target-profile");
+-            assert!(materialize_protocol_bundle_report(&serde_json::to_vec(&report).unwrap()).is_err());
+-            result[mode] = json!({"admitted":false,"conflicts":report.conflicts,
+-                "line_admission":report.evidence.deployment_line_admission});
+-            continue;
++            assert_eq!(
++                serde_json::to_value(&report.evidence.deployment_line_admission).unwrap(),
++                json!({"sale":"verified"})
++            );
+--- a/research/admission/check.mjs
++++ b/research/admission/check.mjs
+@@ -68,3 +68 @@
+-    assert.equal(item.mixed.admitted, false)
+-    assert.deepEqual(item.mixed.conflicts.map(c => c.code), ['PB209'])
+-    assert.deepEqual(item.mixed.line_admission, { sale: 'verified' })
++    assert.equal(item.mixed.assurance, 'independent')
+@@ -72 +70 @@
+-    modes.push('sale-only')
++    modes.push('sale-only', 'mixed')
+@@ -76 +74 @@
+-    assert.deepEqual(review.groups.map(g => g.artifact), mode === 'sale-only' ? ['sale'] : expected)
++    assert.deepEqual(review.groups.map(g => g.artifact), mode === 'sale-only' ? ['sale'] : mode === 'mixed' ? [...expected, 'sale'] : expected)
+@@ -78 +76 @@
+-    assert.equal(review.line_expectations.length, mode === 'sale-only' ? 2 : 0)
++    assert.equal(review.line_expectations.length, ['mixed', 'sale-only'].includes(mode) ? 2 : 0)
+@@ -95 +93 @@
+-assert.equal(seen, 15)
++assert.equal(seen, 16)
