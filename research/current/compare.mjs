@@ -50,3 +50,24 @@ assert.deepEqual([...rows.values()].map(x => [x.entry, x.case, x.cellscript.exit
   ['sale-lock', 'cancel-data', 0]
 ])
 console.log('96 exact group exits, 92 matched controls, 8 restored sale exits', costs)
+
+const first = read(new URL('evidence.json', import.meta.url))
+const repeat = read(new URL('repeat/evidence.json', import.meta.url))
+for (const run of [first, repeat]) {
+  assert.equal(run.compiler, pin)
+  assert.equal(run.steps.length, 7)
+  assert.equal(run.artifacts.length, 4)
+  for (const entry of run.artifacts) assert.equal(entry.strict_issues, 0)
+}
+assert.notEqual(first.receipt_sha256, repeat.receipt_sha256)
+const entries = run => run.artifacts.map(({name, elf_bytes, proof_records, effects}) =>
+  ({name, elf_bytes, proof_records, effects}))
+assert.deepEqual(entries(first), entries(repeat))
+for (const [i, before] of first.steps.entries()) {
+  const after = repeat.steps[i]
+  assert.equal(after.step, before.step)
+  assert.equal(after.bytes, before.bytes)
+  assert.equal(after.signature_slot, before.signature_slot)
+  assert.notEqual(after.tx_hash, before.tx_hash)
+  assert.notEqual(after.signed_sha256, before.signed_sha256)
+}

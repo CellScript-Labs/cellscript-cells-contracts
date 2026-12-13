@@ -1,6 +1,6 @@
 # Cells V3 on one 0.40 development revision
 
-[CellScript 6e4438686](https://github.com/CellScript-Labs/CellScript/commit/6e44386868ec47ae9fad944c1b24ecc60893347f) runs all four entries, both SDK paths and the independent checker. The Rust reference remains [6d29dab2](https://github.com/LusoCryptoLabs/cells-contracts/tree/6d29dab2770fa0980e13b9cbeefff0c844ef4101). The compiler package still identifies as 0.33.0-alpha.2. Use the Git pin to select this experiment.
+[CellScript b52e7e278](https://github.com/CellScript-Labs/CellScript/commit/b52e7e27804424cbd42f3ed31f51051c5a4ad73a) runs all four entries, both SDK paths and the independent checker. The Rust reference remains [6d29dab2](https://github.com/LusoCryptoLabs/cells-contracts/tree/6d29dab2770fa0980e13b9cbeefff0c844ef4101). The compiler package still identifies as 0.33.0-alpha.2. Use the Git pin to select this experiment.
 
 From a full clone with the [root prerequisites](../../README.md#reproduce), GNU patch and Node.js 22.18 or later, run
 
@@ -9,7 +9,7 @@ From a full clone with the [root prerequisites](../../README.md#reproduce), GNU 
 CKB_BIN=/absolute/path/to/ckb ./research/current/replay.sh --fresh
 ```
 
-The first command rebuilds the upstream binaries and replays the archive offline after dependency setup. The second adds a local [CKB 0.207.0](../../node/ckb.rev) deployment with fresh keys. Set `CELLSCRIPT_REPO` to a local Git repository containing the compiler pin to skip the compiler fetch. Both build under a unique directory in `target`. The resulting `cells/src/contracts.cell` is the full standalone source for this experiment.
+The first command rebuilds the upstream binaries and replays both signed archives offline after dependency setup. The second adds a local [CKB 0.207.0](../../node/ckb.rev) deployment with fresh keys. Set `CELLSCRIPT_REPO` to a local Git repository containing the compiler pin to skip the compiler fetch. Both build under a unique directory in `target`. The resulting `cells/src/contracts.cell` is the full standalone source for this experiment.
 
 ## What changed
 
@@ -37,3 +37,7 @@ The two CellScript builds share a compiler, harness, chain identities and transa
 The V3 client supplies its own witness fields. All four generated entries have zero extra arguments. Registration slot 2 and purchase slot 1 remain zero bytes. The 65-byte standard signature is in the funding Lock's WitnessArgs. [Recipe evidence](evidence.json) covers seven transactions in each mode plus two independent purchase checks. All 16 projections reproduce complete signed bytes. The mixed purchase authenticates accounts and hold under Data2 and sale under Type ID in one bundle with two deployment-line expectations. The second check isolates sale. Developer mode keeps the Type-ID sale external. Missing or stale admission state, altered signature bytes, swapped dependencies and incorrect Recipe identities are refusal controls.
 
 [Compiler evidence](compiler.json) records 397 ProofPlan records across the four entries, zero strict issues, independent artifact checks and the inferred effects. Generated SDK checks compare both modes' plans and the recorded effects. The bundle checks reconstruct transactions. The local node supplies execution evidence. The new deployment has its own code and admission identities. These tests establish neither universal equivalence nor authorization to upgrade existing assets.
+
+## Independent deployment on b52e7e278
+
+The [second signed history](repeat/signed.json) has its own [source locks](repeat/package/) for the deployment-specific profiles. The [second ledger](repeat/evidence.json) reproduces the seven steps, including the separate purchase checks. The two runs have different transaction hashes and signed bytes at every step. They agree on transaction length, signature slot, per-entry effects, ELF size and ProofPlan counts. Both cover six negative transactions each. The two histories exercise the same scenarios and contribute no additional cases to the 96 paired observations.

@@ -70,6 +70,17 @@ replay() {
 "$CARGO_TARGET_DIR/debug/cells-signed" --profiles
 replay
 cmp "$lab/evidence.json" "$REVIEW_DIR/evidence.json"
+# Rebuild the second deployment from its own network-specific source locks.
+(
+  cd "$dir"
+  export REVIEW_DIR="$dir/target/repeat-review"
+  mv target/signed-review target/first-profiles
+  cp "$lab/repeat/signed.json" "$repo/"
+  cp "$lab"/repeat/package/*.lock "$repo/package/"
+  "$CARGO_TARGET_DIR/debug/cells-signed" --profiles
+  replay
+  cmp "$lab/repeat/evidence.json" "$REVIEW_DIR/evidence.json"
+)
 if [[ ${1:-} == --fresh ]]; then
   export CKB_BIN="${CKB_BIN:?supply the local CKB executable matching node/ckb.rev}"
   RUN_DIR=$(mktemp -d "$dir/target/devnet.XXXXXXXX")

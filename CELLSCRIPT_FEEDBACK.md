@@ -45,3 +45,7 @@ The [optional local replay](research/interop/README.md) uses `2d386722` to compi
 Run [the current replay](research/current/README.md) to check CELLS-01, 02, 03, 06 and 07 together. The exact header selection, typed sale guards, mixed independent purchase and raw zero-byte witnesses all pass on this pin. All 191 executed upstream assertions pass without projecting expected codes. The full sale path still requires independent Type-ID admission. Developer mode keeps that Lock external.
 
 CELLS-04 remains open. On the same compiler, typed guards add 2 to 14 cycles to successful sales and save 9 to 24 on refusals, with equal ELF length and observed stack. The account Type uses 53,648 ELF bytes and 13,312 guest stack bytes versus 44,072 and 2,272 for Rust. The older 60,632 and 17,840 measurements use a different compiler and header implementation. A single optimization cannot be credited for the difference. CELLS-05 remains outside this experiment.
+
+## 0.40 revalidation at b52e7e278
+
+The [same-source comparison](research/current/) retains all 96 group exits, 191 passing upstream tests and the measured sale guard costs. The [second signed deployment](research/current/repeat/) requires four new package locks for the generated profiles. The checker accepts both sets with zero strict issues. Retain each deployment's own locks and identity records. Entry encoding is unchanged. CELLS-04 remains open.
