@@ -1,0 +1,54 @@
+[
+  {
+    "path": "src/contracts.cell",
+    "kind": "action",
+    "name": "price",
+    "entry": "src_contracts.cell-price",
+    "after": {
+      "sha": "8004dac63a3d4d74019e260da31a823f767d57f981e3b8b17866bb0976831167",
+      "bytes": 14656,
+      "plans": 26,
+      "plan": "e9555e101c676f322559c5433c92476df9333ca347283f33127dc6ea3b2746c6",
+      "facts": "920b82bc455b968a54938b58f8435fe89388acbe8e9c9a2aabe727595245ca06"
+    }
+  },
+  {
+    "path": "src/contracts.cell",
+    "kind": "lock",
+    "name": "hold",
+    "entry": "src_contracts.cell-hold",
+    "after": {
+      "sha": "56dacfb7724d435793ff1122df48c2f0f900f10af6cb6eb320ea21888952f773",
+      "bytes": 656,
+      "plans": 0,
+      "plan": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "facts": "0764316334ae091a76fb3007592b2bdb087d488f6d1853425e8abc10c5b57b1f"
+    }
+  },
+  {
+    "path": "src/contracts.cell",
+    "kind": "lock",
+    "name": "sale",
+    "entry": "src_contracts.cell-sale",
+    "after": {
+      "sha": "7af3896f6d4906956d714cf52993953aef4e2ece878343cf2c1d88512846387d",
+      "bytes": 18056,
+      "plans": 53,
+      "plan": "58ac775d0f2f64f78e5b2a7e13f7a5bf42b0c8899fa20f274e81526c3fd8f7c5",
+      "facts": "57b188103eadec71e519f2a8fd11356dd9f3fe26714c70743607803b6934c3c5"
+    }
+  },
+  {
+    "path": "src/contracts.cell",
+    "kind": "action",
+    "name": "accounts",
+    "entry": "src_contracts.cell-accounts",
+    "after": {
+      "sha": "cdb5669a05b00333b6f01d1d7511d3f8e8b2dac91b97179c9a1fecfd6f14fc5c",
+      "bytes": 53184,
+      "plans": 313,
+      "plan": "b1a6863cbca62ba4c8045a2644e8a3aa7ef7402e86218e90fee867ffb526e941",
+      "facts": "1f484d985709e59344fbfd29b163ef5cce9f3799345c530d74017931893020dd"
+    }
+  }
+]

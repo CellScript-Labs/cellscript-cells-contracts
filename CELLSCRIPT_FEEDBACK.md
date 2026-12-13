@@ -61,3 +61,11 @@ The [rate dispatch replay](research/rate-dispatch/README.md) at compiler
 account cases and 35 controls preserved the observed verdicts and costs.
 The account ELF changed. Its transactions and one lock control need fresh
 signatures for a new deployment. The signed reference stays at its own pin.
+
+## Compiler 6c5ba6294 · checked branch fusion
+
+The static accounts entry shrinks by 40 ELF bytes. Runtime profiles still bind the deployment-specific hashes.
+The [new signed study](research/fused-conditions/) reproduces the
+earlier proof and effect digests, with 16 commits including setup and
+12 matching refusals. Changed ELFs require fresh deployment identities
+and signatures. Retain the separate program and receipt manifests.
