@@ -1,5 +1,9 @@
 # CellScript feedback register
 
+## Authoring v16 · Migration evidence
+
+All 4 selected entries retained their ELF and EffectFacts digests. Rebuild the package interface, typed evidence and scheduling sidecars together. See the [pinned comparison and reproduction](research/authoring-v16/README.md). The scheduler now requires instance binding. Preserve the historical compiler pin when replaying earlier evidence.
+
 The execution baseline is [1f465296](compiler.rev). The [second pin](research/header/compiler.rev) is a public development build. These findings come from real registry and sale programs, with the specific limitations below.
 
 ## CELLS-01 · High · Committed input timestamp
