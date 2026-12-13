@@ -1,0 +1,139 @@
+[
+  {
+    "entry": "src_contracts.cell-price",
+    "sha256": "8004dac63a3d4d74019e260da31a823f767d57f981e3b8b17866bb0976831167",
+    "bytes": 14656,
+    "artifact": "ce68796ca33831596893630e362c6f66f6458a0784db81d184156217ee094971",
+    "sameAsMigration": true,
+    "bytesDelta": 0,
+    "plans": 26,
+    "plan": "e9555e101c676f322559c5433c92476df9333ca347283f33127dc6ea3b2746c6",
+    "sites": [],
+    "passed": 10,
+    "skipped": 2
+  },
+  {
+    "entry": "src_contracts.cell-hold",
+    "sha256": "56dacfb7724d435793ff1122df48c2f0f900f10af6cb6eb320ea21888952f773",
+    "bytes": 656,
+    "artifact": "e234df95f927f201be11b42fa85ba12ca2c451b42639b22f8b458e2f2d5abf3c",
+    "sameAsMigration": true,
+    "bytesDelta": 0,
+    "plans": 0,
+    "plan": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "sites": [],
+    "passed": 3,
+    "skipped": 9
+  },
+  {
+    "entry": "src_contracts.cell-sale",
+    "sha256": "7af3896f6d4906956d714cf52993953aef4e2ece878343cf2c1d88512846387d",
+    "bytes": 18056,
+    "artifact": "e20452145aba666ebec717a7b536a27be0917a3ace7ef3617045f2150a77390d",
+    "sameAsMigration": true,
+    "bytesDelta": 0,
+    "plans": 53,
+    "plan": "58ac775d0f2f64f78e5b2a7e13f7a5bf42b0c8899fa20f274e81526c3fd8f7c5",
+    "sites": [],
+    "passed": 3,
+    "skipped": 9
+  },
+  {
+    "entry": "src_contracts.cell-accounts",
+    "sha256": "cdb5669a05b00333b6f01d1d7511d3f8e8b2dac91b97179c9a1fecfd6f14fc5c",
+    "bytes": 53184,
+    "artifact": "6a0fed680874c0ebeee040825242fc607fa3b60b6025c6aca31ad8838a5adfe5",
+    "sameAsMigration": false,
+    "bytesDelta": -40,
+    "plans": 313,
+    "plan": "b1a6863cbca62ba4c8045a2644e8a3aa7ef7402e86218e90fee867ffb526e941",
+    "sites": [
+      {
+        "kind": "packed",
+        "profile": "cellscript-packed-transaction-blake2b-256-v1",
+        "entry": "helper:commitment",
+        "block": 0,
+        "operation": 28,
+        "offsets": 12,
+        "lengths": 17,
+        "prefix": 21,
+        "suffix": 21,
+        "personalization": {
+          "kind": "ckb-default-hash"
+        },
+        "frames": [],
+        "constraints": {
+          "offsets": {
+            "kind": "ordered",
+            "values": [
+              {
+                "kind": "dynamic"
+              },
+              {
+                "kind": "dynamic"
+              },
+              {
+                "kind": "dynamic"
+              },
+              {
+                "kind": "dynamic"
+              }
+            ]
+          },
+          "lengths": {
+            "kind": "ordered",
+            "values": [
+              {
+                "kind": "literal",
+                "value": 20
+              },
+              {
+                "kind": "dynamic"
+              },
+              {
+                "kind": "literal",
+                "value": 20
+              },
+              {
+                "kind": "literal",
+                "value": 32
+              }
+            ]
+          },
+          "prefix": {
+            "kind": "literal",
+            "bytes": []
+          },
+          "suffix": {
+            "kind": "literal",
+            "bytes": []
+          },
+          "personalization": {
+            "kind": "literal",
+            "bytes": [
+              99,
+              107,
+              98,
+              45,
+              100,
+              101,
+              102,
+              97,
+              117,
+              108,
+              116,
+              45,
+              104,
+              97,
+              115,
+              104
+            ]
+          }
+        },
+        "digest": 22
+      }
+    ],
+    "passed": 10,
+    "skipped": 2
+  }
+]
