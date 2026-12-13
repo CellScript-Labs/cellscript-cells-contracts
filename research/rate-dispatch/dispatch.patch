@@ -1,0 +1,91 @@
+--- a/tests/paired.rs
++++ b/tests/paired.rs
+@@ -235 +235 @@
+-    json!({"exit":obs.exit_code,"cycles":obs.authoritative_cycles.unwrap(),"stack_bytes":vm.observed_stack_bytes,
++    json!({"instructions":vm.instructions.values().sum::<u64>(),"exit":obs.exit_code,"cycles":obs.authoritative_cycles.unwrap(),"stack_bytes":vm.observed_stack_bytes,
+@@ -256 +256 @@
+-        self.rows.push(json!({"entry":entry,"case":name,"rust":one(&self.original,expected.0),"cellscript":one(&self.native,expected.1)}));
++        self.rows.push(json!({"entry":entry,"case":name,"before":one(&self.original,expected.1),"after":one(&self.native,expected.1)}));
+@@ -600 +600,2 @@
+-fn paired_groups() {
++fn rate_dispatch() {
++    build_entries();
+@@ -602,2 +603,2 @@
+-        original: Programs::load(".deps/cells-contracts/target/test-treasury/riscv64imac-unknown-none-elf/release"),
+-        native: Programs::load("target/artifacts"),
++        original: Programs::load("target/before"),
++        native: Programs::load("target/after"),
+@@ -613 +614 @@
+-    let report = json!({"upstream":include_str!("../upstream.rev").trim(),"compiler":include_str!("../compiler.rev").trim(),"cases":suite.rows});
++    let report = json!({"upstream":include_str!("../upstream.rev").trim(),"compiler":std::env::var("COMPILER_REV").unwrap(),"cases":suite.rows});
+@@ -614,0 +616,70 @@
++}
++fn bind(source: &str, deployed: &str, replacement: &str) -> String {
++    fn literal(hex: &str) -> String {
++        let raw = hex::decode(hex.trim()).unwrap();
++        assert_eq!(raw.len(), 32);
++        raw.into_iter().map(|b| format!("\\x{b:02x}")).collect()
++    }
++    let old = literal(deployed);
++    assert_eq!(source.matches(&old).count(), 1);
++    source.replace(&old, &literal(replacement))
++}
++
++fn build_entries() {
++    let original = fs::read_to_string("research/authoring-v16/source/src/contracts.cell").unwrap();
++    let control = bind(
++        &original,
++        "57d926a44d83fc13b21ce037b1e31f4223e3c867cfa3f60e1324d5bfd5cd742d",
++        "f1946bca77c23e44075fc63db2ffb5a171a990eba8426c7e4d868a64fbd9ca00",
++    );
++    let control = bind(
++        &control,
++        "086c8f4e9d4272e3dfbaca399792f730e6604591e87931ee6d67047a3c900879",
++        "56bf07204de3b4de1ea0ec672f79a3a2d4c2116df33c6c52aa5bcf2685d93348",
++    );
++    let compile = |source: &str, label: &str, name: &str, kind: &str, entry: &str| {
++        let dir = format!("target/{label}");
++        fs::create_dir_all(&dir).unwrap();
++        let path = format!("{dir}/contracts.cell");
++        let target = format!("{dir}/{name}");
++        fs::write(&path, source).unwrap();
++        let compiler = std::env::var("CELLC").unwrap();
++        assert!(
++            std::process::Command::new(&compiler)
++                .args([
++                    &path,
++                    kind,
++                    entry,
++                    "--target",
++                    "riscv64-elf",
++                    "--target-profile",
++                    "ckb",
++                    "--artifact-assurance",
++                    "independent",
++                    "-o",
++                    &target
++                ])
++                .status()
++                .unwrap()
++                .success()
++        );
++        assert!(std::process::Command::new(&compiler).args(["verify-artifact", &target]).status().unwrap().success());
++    };
++    fs::create_dir_all("target/after").unwrap();
++    for (name, kind, entry) in [(PRICE, "--entry-action", "price"), (HOLD, "--entry-lock", "hold"), (SALE, "--entry-lock", "sale")] {
++        compile(&control, "before", name, kind, entry);
++        fs::copy(format!("target/before/{name}"), format!("target/after/{name}")).unwrap();
++    }
++    let mut ctx = Context::new_with_deterministic_rng();
++    let price = args(&code(&mut ctx, &fs::read(format!("target/before/{PRICE}")).unwrap(), ScriptHashType::Data1), b"price");
++    let source = bind(
++        &control,
++        "3f1c9a47d666bd0b5f9a4b2b3afd7c20216280dbcfaddd13748780cdfcbb7586",
++        &hex::encode(price.calc_script_hash().as_slice()),
++    );
++    let begin = source.find("fn annual_rate(").unwrap();
++    let end = source.find("fn due(").unwrap();
++    let mut rewritten = source.clone();
++    rewritten.replace_range(begin..end, include_str!("rate.cell"));
++    compile(&source, "before", ACCOUNT, "--entry-action", "accounts");
++    compile(&rewritten, "after", ACCOUNT, "--entry-action", "accounts");

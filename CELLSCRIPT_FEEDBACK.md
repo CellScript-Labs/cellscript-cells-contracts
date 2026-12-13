@@ -53,3 +53,11 @@ CELLS-04 remains open. On the same compiler, typed guards add 2 to 14 cycles to 
 ## 0.40 revalidation at b52e7e278
 
 The [same-source comparison](research/current/) retains all 96 group exits, 191 passing upstream tests and the measured sale guard costs. The [second signed deployment](research/current/repeat/) requires four new package locks for the generated profiles. The checker accepts both sets with zero strict issues. Retain each deployment's own locks and identity records. Entry encoding is unchanged. CELLS-04 remains open.
+
+## Account rent dispatch with integer patterns
+
+The [rate dispatch replay](research/rate-dispatch/README.md) at compiler
+8abf1936b replaced the ordered length checks with integer patterns. All 57
+account cases and 35 controls preserved the observed verdicts and costs.
+The account ELF changed. Its transactions and one lock control need fresh
+signatures for a new deployment. The signed reference stays at its own pin.
