@@ -2,9 +2,7 @@
 
 An independent implementation of [LusoCryptoLabs’ Cells contracts](https://github.com/LusoCryptoLabs/cells-contracts/tree/6d29dab2770fa0980e13b9cbeefff0c844ef4101) by tecmeup123, LCL and contributors. The Rust reference is `6d29dab2`. Both the [original](licenses/LusoCryptoLabs-MIT) and [new contributions](LICENSE) use MIT.
 
-**[Current 0.40 replay](research/current/README.md)** reproduces 96/96 exact VM exits, 191/191 executed upstream integration tests and a signed Data2 and Type-ID purchase. Run `./research/current/replay.sh` from a full clone. The root sources and historical ledgers preserve the initial experiment.
-
-The [CellScript module](src/contracts.cell) implements the four on-chain programs for the version 3 name registry. At the original pin, **91 of 92** independently constructed CKB-VM pairs agree on acceptance. A synthetic pair of headers sharing their DAO fields exposes a registration restriction. The [report](docs/VERIFICATION.md) separates that case from the aggregate measurements. This project has no production or formal equivalence claim.
+The [four registry programs](src/contracts.cell) match all **96 paired CKB-VM exits** and pass **191 unchanged upstream integration tests**. Three additional upstream tests remain ignored. Registration selects the commitment input's exact header even when two headers have equal DAO rates. The sale Lock returns the original business errors. The [measurements](docs/VERIFICATION.md) cover this corpus only. No production or formal equivalence is claimed.
 
 ## Maintainer Invitation
 
@@ -37,10 +35,10 @@ rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy
 CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked --all-targets -- -D warnings
 ```
 
-The check script reproduces the [compiler records](docs/compiler.json), the unchanged test results, the explicitly projected sale exits and the [per-transaction measurements](docs/measurements.json). A separate [checker reproducer](research/header/replay.sh) uses a newer public compiler.
+The check script verifies [compiler records](docs/compiler.json), the unchanged upstream suite and [group measurements](docs/measurements.json). The [isolated replay](research/current/README.md) retains the earlier compiler comparison.
 
 ## Working with existing CKB scripts
 
 [The local-node history](docs/SIGNED.md) covers two deployments and fourteen signed operations, including a purchase under a genuine Type ID and a registration with a real 60-second maturity delay. Run `./scripts/signed.sh` to verify it.
 
-[The independent SDK history](research/admission/README.md) exercises seven signed transactions in Developer and Architect modes. It requires Node 22.18.0 or newer. A separate admission Cell authenticates the Type-ID-bound sale version. The mixed Data2 and Type-hash bundle still produces PB209 on that compiler. Both projections reconstruct the same purchase. Run `./research/admission/replay.sh` to reproduce the boundary.
+[The independent SDK history](research/admission/README.md) exercises seven signed transactions in Developer and Architect modes. It requires Node 22.18.0 or newer. A separate admission Cell authenticates the Type-ID-bound sale version. Architect checks the Data2 and Type-hash programs together and reconstructs the original signed bytes, including raw empty positions. Run `./research/admission/replay.sh` to verify all 16 reconstructions.

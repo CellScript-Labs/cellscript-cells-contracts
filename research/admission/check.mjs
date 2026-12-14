@@ -42,6 +42,7 @@ assert.deepEqual(profiles.sale, { ...profiles.accounts, name: 'ckb-type-hash', d
 
 // Empty Bytes and an absent BytesOpt field must stay distinct.
 function inspect(raw, slot) {
+  if (raw === "0x") { assert.equal(slot.raw.bytes,"0x"); return }
   const b = Buffer.from(raw.slice(2), 'hex')
   assert.equal(b.readUInt32LE(), b.length)
   const offsets = [4, 8, 12].map(i => b.readUInt32LE(i)).concat(b.length)
@@ -65,17 +66,15 @@ for (const item of ledger.steps) {
   const modes = ['developer', 'architect']
   const expected = step === 'prepare' ? ['price'] : step === 'seed' ? ['accounts'] : ['accounts', 'hold']
   if (step === 'purchase') {
-    assert.equal(item.mixed.admitted, false)
-    assert.deepEqual(item.mixed.conflicts.map(c => c.code), ['PB209'])
-    assert.deepEqual(item.mixed.line_admission, { sale: 'verified' })
+    assert.equal(item.mixed.assurance, 'independent')
     assert.match(item.external_sale_in_developer, /data-hash deployment/)
-    modes.push('sale-only')
+    modes.push('sale-only', 'mixed')
   }
   for (const mode of modes) {
     const review = item[mode]
-    assert.deepEqual(review.groups.map(g => g.artifact), mode === 'sale-only' ? ['sale'] : expected)
+    assert.deepEqual(review.groups.map(g => g.artifact), mode === 'sale-only' ? ['sale'] : mode === 'mixed' ? [...expected, 'sale'] : expected)
     assert.equal(review.fee_shannons, 0)
-    assert.equal(review.line_expectations.length, mode === 'sale-only' ? 2 : 0)
+    assert.equal(review.line_expectations.length, ['mixed', 'sale-only'].includes(mode) ? 2 : 0)
     const input = json(base + '/' + step + '-' + mode + '.json')
     assert.equal(input.transaction.witnesses.length, tx.witnesses.length)
     tx.witnesses.forEach((w, i) => inspect(w, input.transaction.witnesses[i]))
@@ -92,4 +91,4 @@ for (const item of ledger.steps) {
     seen++
   }
 }
-assert.equal(seen, 15)
+assert.equal(seen, 16)

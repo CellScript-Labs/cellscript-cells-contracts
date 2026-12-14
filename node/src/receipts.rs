@@ -202,8 +202,8 @@ fn replay(root: &Path, network: &Value, arm: &Value, folder: &Path, native: bool
         ("Outputs[0].Type", hashes[3].as_str(), 25),
         ("Inputs[2].Type", &hashes[3], 42),
         ("Inputs[2].Type", &hashes[3], 36),
-        ("Inputs[1].Lock", &sale_code, if native { 5 } else { 3 }),
-        ("Inputs[1].Lock", &sale_code, if native { 5 } else { 4 }),
+        ("Inputs[1].Lock", &sale_code, 3),
+        ("Inputs[1].Lock", &sale_code, 4),
         ("Inputs[1].Lock", secp, -31),
     ]
     .into_iter()

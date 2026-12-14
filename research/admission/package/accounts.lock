@@ -6,7 +6,7 @@ resolver_model = "single-package-coordinate-v1"
 edition = "2027"
 name = "cells-names"
 version = "0.1.0"
-source_hash = "c01cb727f239d6f600ef646bcb75ede0defd9868e3af2a8e85a06b6cf5d16fdf"
+source_hash = "9625c9e552d50e1de34d3160b09c54d2fbbc79c7316d9333407b7ad4bb9a676a"
 compiler_requirement = "=0.33.0-alpha.2"
 resolver_compiler_version = "0.33.0-alpha.2"
 

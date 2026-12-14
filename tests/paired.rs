@@ -256,7 +256,7 @@ impl Suite {
         self.rows.push(json!({"entry":entry,"case":name,"rust":one(&self.original,expected.0),"cellscript":one(&self.native,expected.1)}));
     }
     fn pair(&mut self, entry: &str, name: &str, exit: i8, build: impl Fn(&mut Fixture) -> packed::Script) {
-        self.run(entry, name, (exit, if entry == SALE && exit != 0 { 5 } else { exit }), build)
+        self.run(entry, name, (exit, exit), build)
     }
     fn prices(&mut self) {
         for (name, pos, factor, exit) in [
@@ -340,13 +340,22 @@ impl Suite {
             ("batch", 10_000 * CKB, 3, 0),
             ("batch-partial", 10_000 * CKB, 3, 3),
             ("deposit-missing", 10_000 * CKB, 1, 3),
+            ("both-short", 10_000 * CKB, 1, 3),
+            ("cancel-wrong-args", 10_000 * CKB, 1, 2),
+            ("data-buy", 10_000 * CKB, 1, 5),
+            ("cancel-data", 10_000 * CKB, 1, 0),
         ] {
             self.pair(SALE, name, exit, |f| {
                 let mut a = [f.owner.calc_script_hash().as_slice(), &amount.to_le_bytes()].concat();
-                if name == "wrong-args" {
+                if matches!(name, "wrong-args" | "cancel-wrong-args") {
                     a.pop();
                 }
-                let offer = args(&f.sale, a);
+                let listing = if matches!(name, "data-buy" | "cancel-data") {
+                    f.ctx.build_script_with_hash_type(&point(900), ScriptHashType::Data2, Bytes::new()).unwrap()
+                } else {
+                    f.sale.clone()
+                };
+                let offer = args(&listing, a);
                 for _ in 0..count {
                     f.inputs.push((cell(&offer, None, 100 * CKB), vec![], 0));
                 }
@@ -360,12 +369,16 @@ impl Suite {
                     let value = match name {
                         "deposit-missing" => payout - 100 * CKB,
                         "batch-partial" => payout,
-                        _ => count * payout - u64::from(name == "seller-short"),
+                        _ => count * payout - u64::from(matches!(name, "seller-short" | "both-short")),
                     };
                     f.outputs.push((cell(&f.owner, (name == "typed-payout").then_some(&f.seed), value), vec![]));
                     if fee > 0 {
                         f.outputs.push((
-                            cell(&f.treasury, None, count * fee - u64::from(name == "fee-short")),
+                            cell(
+                                &f.treasury,
+                                None,
+                                count * fee - u64::from(matches!(name, "fee-short" | "both-short")),
+                            ),
                             if name == "data-fee" { vec![1] } else { vec![] },
                         ));
                     }
@@ -438,7 +451,7 @@ impl Suite {
             ("ambiguous-time", 0),
             ("missing-header", 4),
         ] {
-            self.run(ACCOUNT, name, (exit, if name == "ambiguous-time" { 4 } else { exit }), |f| {
+            self.pair(ACCOUNT, name, exit, |f| {
                 let label: &[u8] = match name {
                     "invalid-character" => b"alice-",
                     "length-40" => &[b'a'; 40],
@@ -609,7 +622,7 @@ fn paired_groups() {
     suite.genesis();
     suite.registration();
     suite.controls();
-    assert_eq!(suite.rows.len(), 92);
+    assert_eq!(suite.rows.len(), 96);
     let report = json!({"upstream":include_str!("../upstream.rev").trim(),"compiler":include_str!("../compiler.rev").trim(),"cases":suite.rows});
     fs::write("target/measurements.json", serde_json::to_string_pretty(&report).unwrap() + "\n").unwrap();
 }

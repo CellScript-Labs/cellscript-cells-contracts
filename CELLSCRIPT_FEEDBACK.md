@@ -1,10 +1,14 @@
 # CellScript feedback register
 
+## Default deployment at [246a0694](compiler.rev)
+
+CELLS-01, 02 and 03 now pass [96 exact exit checks](docs/VERIFICATION.md) with a typed commitment input and explicit sale errors. CELLS-06 and 07 pass [combined admission](research/admission/README.md) with the existing raw empty slots. Keep tracking CELLS-04. The account ELF and observed stack still exceed the Rust reference. The following entries describe the pins where each issue was recorded.
+
 ## Authoring v16 · Migration evidence
 
 All 4 selected entries retained their ELF and EffectFacts digests. Rebuild the package interface, typed evidence and scheduling sidecars together. See the [pinned comparison and reproduction](research/authoring-v16/README.md). The scheduler now requires instance binding. Preserve the historical compiler pin when replaying earlier evidence.
 
-The execution baseline is [1f465296](compiler.rev). The [second pin](research/header/compiler.rev) is a public development build. These findings come from real registry and sale programs, with the specific limitations below.
+The original baseline was [1f465296](https://github.com/CellScript-Labs/CellScript/commit/1f465296582894c0269e890a6fd05c8f9fc1e1b8). The [second pin](research/header/compiler.rev) is a public development build. These findings come from real registry and sale programs, with the specific limitations below.
 
 ## CELLS-01 · High · Committed input timestamp
 

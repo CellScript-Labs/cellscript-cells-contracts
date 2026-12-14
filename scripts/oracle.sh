@@ -17,6 +17,8 @@ done < scripts/toolchain.sha256
 [[ $(riscv64-unknown-elf-gcc -dumpfullversion) == 13.2.0 ]]
 if ! rustup run 1.96.0 rustc --version >/dev/null 2>&1; then
   rustup toolchain install 1.96.0 --profile minimal --target riscv64imac-unknown-none-elf --no-self-update
+elif ! rustup target list --installed --toolchain 1.96.0 | grep -Fxq riscv64imac-unknown-none-elf; then
+  rustup target add --toolchain 1.96.0 riscv64imac-unknown-none-elf
 fi
 cd .deps/cells-contracts
 export CARGO_TARGET_DIR="$base/target/mainnet"

@@ -181,6 +181,10 @@ fn slots(tx: &packed::Transaction) -> (Vec<Value>, usize, Vec<Value>) {
     let mut slots = vec![];
     let mut reads = vec![];
     for (index, raw) in tx.witnesses().into_iter().enumerate() {
+        if raw.raw_data().is_empty() {
+            slots.push(json!({"raw":{"schema_hash":hash(b"cells-v3-empty"), "commitment":hash(b""),"bytes":"0x"}}));
+            continue;
+        }
         let parsed = packed::WitnessArgs::from_slice(&raw.raw_data()).unwrap();
         let mut slot = json!({});
         for (field, value) in
@@ -325,6 +329,19 @@ fn review(
         if mode == "sale-only" {
             input["witnesses"] = json!([]);
         }
+        for (index, slot) in slots.iter().enumerate() {
+            if let Some(raw) = slot.get("raw") {
+                assert_eq!(raw["bytes"], "0x");
+                let owner = if step == "register" {
+                    "hold"
+                } else if active.contains(&0) {
+                    "sale"
+                } else {
+                    "accounts"
+                };
+                input["witnesses"].as_array_mut().unwrap().push(json!({"artifact":owner,"name":"fixed-empty","index":index,"field":"raw","ownership":"exclusive-write","abi":raw["schema_hash"],"value_commitment":raw["commitment"],"signing_domain":"fixed-empty-outside-secp-group"}));
+            }
+        }
         let modules = selected.iter().map(|a| (a.name.to_owned(), &a.module)).collect::<BTreeMap<_, _>>();
         if step == "purchase" && mode != "architect" {
             if dev {
@@ -359,14 +376,10 @@ fn review(
             assert_eq!(validation.status, "ok", "{validation:?}");
         }
         if mode == "mixed" {
-            assert_eq!(report.status, "failed");
-            let [conflict] = report.conflicts.as_slice() else { panic!("unexpected conflicts {:?}", report.conflicts) };
-            assert_eq!(conflict.code, "PB209");
-            assert_eq!(conflict.key, "target-profile");
-            assert!(materialize_protocol_bundle_report(&serde_json::to_vec(&report).unwrap()).is_err());
-            result[mode] = json!({"admitted":false,"conflicts":report.conflicts,
-                "line_admission":report.evidence.deployment_line_admission});
-            continue;
+            assert_eq!(
+                serde_json::to_value(&report.evidence.deployment_line_admission).unwrap(),
+                json!({"sale":"verified"})
+            );
         }
         assert_eq!(report.status, "ok", "{:?}", report.conflicts);
         let mut sig = decode(&input["transaction"]["witnesses"][signer]["lock_bytes"]);

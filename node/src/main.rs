@@ -9,7 +9,7 @@ use std::{fs, path::Path, process::Command, thread, time::Duration};
 mod profile;
 
 // Both manifests build the same transaction driver. Only the admission
-// manifest links the compiler that implements both ProtocolBundle modes.
+// manifest builds the deployment-line transaction and both SDK modes.
 fn review() -> bool {
     env!("CARGO_PKG_NAME") == "cells-admission"
 }
@@ -17,7 +17,7 @@ fn receipt_paths() -> (&'static str, &'static str) {
     if review() { ("research/admission", "target/signed-review") } else { ("docs", "target/signed-profiles") }
 }
 fn spacer() -> String {
-    if review() { hex0x(packed::WitnessArgs::default().as_slice()) } else { "0x".into() }
+    "0x".into()
 }
 
 fn user(secp_hash: &Value) -> Result<(SecretKey, Value)> {
@@ -366,23 +366,11 @@ fn run(net: &mut CkbDevnet, genesis: &Value, folder: &Path, native: bool) -> Res
     let mut short = purchase.clone();
     short["outputs"][1] = output(amount - 1, &alice);
     sign(&mut short, &bob_key, &[2])?;
-    rejected.push(reject(
-        short,
-        "seller payout short by one shannon",
-        "Inputs[1].Lock",
-        &sale_code,
-        if native { 5 } else { 3 },
-    )?);
+    rejected.push(reject(short, "seller payout short by one shannon", "Inputs[1].Lock", &sale_code, 3)?);
     let mut short = purchase.clone();
     short["outputs"][2] = output(SALE_CAP - 1, &treasury);
     sign(&mut short, &bob_key, &[2])?;
-    rejected.push(reject(
-        short,
-        "sale treasury short by one shannon",
-        "Inputs[1].Lock",
-        &sale_code,
-        if native { 5 } else { 4 },
-    )?);
+    rejected.push(reject(short, "sale treasury short by one shannon", "Inputs[1].Lock", &sale_code, 4)?);
     sign(&mut purchase, &bob_key, &[2])?;
     let purchase = record(net, &purchase, "buy via Type ID listing and recover seller deposit")?;
     let updated = b"updated";

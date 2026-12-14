@@ -3,30 +3,38 @@
 // Pin treasury, listing code and price script independently for each deployment.
 module cells::names;
 
-private const ARGS: u64 = 53;
-private const MAX_VALUE: u64 = 18446744073709551615;
+error SaleError {
+    Encoding = 1,
+    BadArgs = 2,
+    Unpaid = 3,
+    FeeUnpaid = 4,
+    NotByTypeId = 5,
+}
 
-private fn treasury() -> Hash {
+const ARGS: u64 = 53;
+const MAX_VALUE: u64 = 18446744073709551615;
+
+fn treasury() -> Hash {
     return Hash::from_bytes(b"\x57\xd9\x26\xa4\x4d\x83\xfc\x13\xb2\x1c\xe0\x37\xb1\xe3\x1f\x42\x23\xe3\xc8\x67\xcf\xa3\xf6\x0e\x13\x24\xd5\xbf\xd5\xcd\x74\x2d");
 }
 
-private fn listing_code() -> Hash {
+fn listing_code() -> Hash {
     return Hash::from_bytes(b"\x08\x6c\x8f\x4e\x9d\x42\x72\xe3\xdf\xba\xca\x39\x97\x92\xf7\x30\xe6\x60\x45\x91\xe8\x79\x31\xee\x6d\x67\x04\x7a\x3c\x90\x08\x79");
 }
 
-private fn price_identity() -> Hash {
+fn price_identity() -> Hash {
     return Hash::from_bytes(b"\x3f\x1c\x9a\x47\xd6\x66\xbd\x0b\x5f\x9a\x4b\x2b\x3a\xfd\x7c\x20\x21\x62\x80\xdb\xcf\xad\xdd\x13\x74\x87\x80\xcd\xfc\xbb\x75\x86");
 }
 
 // The price singleton hashes the first packed CellInput and absolute output position.
-private struct PriceSeed has copy, drop, store, fixed, serializable, non_linear {
+struct PriceSeed has copy, drop, store, fixed, serializable, non_linear {
     since_value: u64,
     previous_tx: Hash,
     previous_index: u32,
     output_index: u64,
 }
 
-private fn price_id() -> bool {
+fn price_id() -> bool {
     let first = source::input(0);
     let singleton = source::group_output(0);
     if ckb::cell_type_size(singleton) != ARGS + 32 { return false; }
@@ -51,15 +59,15 @@ private fn price_id() -> bool {
     return false;
 }
 
-private fn valid_factor(bps: u64) -> bool {
+fn valid_factor(bps: u64) -> bool {
     return bps >= 126 && bps <= 10000;
 }
 
-private fn relative_delay(since_value: u64, minimum: u64) -> bool {
+fn relative_delay(since_value: u64, minimum: u64) -> bool {
     return since_value >> 56 == 192 && (since_value & 72057594037927935) >= minimum;
 }
 
-public action price() -> u64 {
+pub action price() -> u64 {
     if ckb::cell_count(source::group_output(0)) != 1 { return 3; }
     let after = source::group_output(0);
     if ckb::cell_data_size(after) != 5 || ckb::cell_data_u8(after, 0) != 1 { return 6; }
@@ -84,18 +92,18 @@ public action price() -> u64 {
 
 // Uniform accounting lock. Only account-cell-type enforces name permissions.
 // Never hold plain funds under this Lock.
-public lock hold() {
+pub lock hold() {
     true
 }
 
-private fn plus(a: u64, b: u64) -> u64 {
+fn plus(a: u64, b: u64) -> u64 {
     if MAX_VALUE - a < b { return MAX_VALUE; }
     return a + b;
 }
 
 // These are the deployment identities known to the upstream revision.
 // The caller is responsible for preventing unsupported public locks as owners.
-private fn public_payment(i: u64) -> bool {
+fn public_payment(i: u64) -> bool {
     let cell = source::input(i);
     let code = ckb::cell_lock_code_hash(cell);
     if code == Hash::from_bytes(b"\xd3\x69\x59\x7f\xf4\x7f\x29\xfb\xc0\xd4\x7d\x2e\x37\x75\x37\x0d\x12\x50\xb8\x51\x40\xc6\x70\xe4\x71\x8a\xf7\x12\x98\x3a\x23\x54") { return true; }
@@ -117,13 +125,13 @@ private fn public_payment(i: u64) -> bool {
     return (ckb::cell_lock_u8(cell, ARGS + 21) & 2) != 0;
 }
 
-private fn sale_fee(amount: u64) -> u64 {
+fn sale_fee(amount: u64) -> u64 {
     if amount / 100 >= 6300000000 { return amount / 100; }
     if amount >= 63000000000 { return 6300000000; }
     return 0;
 }
 
-private fn offer_amount(i: u64) -> u64 {
+fn offer_amount(i: u64) -> u64 {
     let mut amount: u64 = 0;
     for j in 0..8 {
         amount = amount * 256 + ckb::cell_lock_u8(source::input(i), ARGS + 39 - j);
@@ -131,14 +139,14 @@ private fn offer_amount(i: u64) -> u64 {
     return amount;
 }
 
-private fn listing(i: u64, code: Hash) -> bool {
+fn listing(i: u64, code: Hash) -> bool {
     let cell = source::input(i);
     return ckb::cell_lock_size(cell) == ARGS + 40 && ckb::cell_lock_hash_type(cell) as u64 == 1
         && ckb::cell_lock_code_hash(cell) == code;
 }
 
 // Compare a script hash against the first 32 bytes of this input's lock args.
-private fn names_hash(i: u64, which: Hash) -> bool {
+fn names_hash(i: u64, which: Hash) -> bool {
     let raw = which.0;
     for j in 0..32 {
         if ckb::cell_lock_u8(source::input(i), ARGS + j) != raw[j] as u64 { return false; }
@@ -146,7 +154,7 @@ private fn names_hash(i: u64, which: Hash) -> bool {
     return true;
 }
 
-private fn cancelled(i: u64) -> bool {
+fn cancelled(i: u64) -> bool {
     let n = ckb::cell_count(source::input(0));
     for k in 0..n {
         if names_hash(i, ckb::cell_lock_hash(source::input(k))) && !public_payment(k) { return true; }
@@ -154,19 +162,19 @@ private fn cancelled(i: u64) -> bool {
     return false;
 }
 
-private fn same_seller(i: u64, j: u64) -> bool {
+fn same_seller(i: u64, j: u64) -> bool {
     for k in 0..32 {
         if ckb::cell_lock_u8(source::input(i), ARGS + k) != ckb::cell_lock_u8(source::input(j), ARGS + k) { return false; }
     }
     return true;
 }
 
-private fn pure(i: u64) -> bool {
+fn pure(i: u64) -> bool {
     let cell = source::output(i);
     return !ckb::cell_has_type(cell) && ckb::cell_data_size(cell) == 0;
 }
 
-private fn paid_treasury() -> u64 {
+fn paid_treasury() -> u64 {
     let mut paid: u64 = 0;
     let n = ckb::cell_count(source::output(0));
     let wallet = treasury();
@@ -179,7 +187,7 @@ private fn paid_treasury() -> u64 {
     return paid;
 }
 
-private fn total_fees(code: Hash) -> u64 {
+fn total_fees(code: Hash) -> u64 {
     let mut owed: u64 = 0;
     let n = ckb::cell_count(source::input(0));
     for i in 0..n {
@@ -188,24 +196,24 @@ private fn total_fees(code: Hash) -> u64 {
     return owed;
 }
 
-private fn proceeds(i: u64) -> u64 {
+fn proceeds(i: u64) -> u64 {
     let amount = offer_amount(i);
     return plus(amount - sale_fee(amount), ckb::cell_capacity(source::input(i)));
 }
 
-private fn sale_status() -> u64 {
+pub lock sale() {
     let group = source::group_input(0);
-    if ckb::cell_lock_size(group) != ARGS + 40 { return 2; }
+    require ckb::cell_lock_size(group) == ARGS + 40 else SaleError::BadArgs;
     let id = ckb::current_script_hash();
     let n = ckb::cell_count(source::input(0));
     let mut current: u64 = n;
     for i in 0..n {
         if ckb::cell_lock_hash(source::input(i)) == id { current = i; }
     }
-    if current == n { return 1; }
-    if cancelled(current) { return 0; }
-    if offer_amount(current) == 0 { return 2; }
-    if ckb::cell_lock_hash_type(group) as u64 != 1 { return 5; }
+    require current < n else SaleError::Encoding;
+    if cancelled(current) { return true; }
+    require offer_amount(current) != 0 else SaleError::BadArgs;
+    require ckb::cell_lock_hash_type(group) as u64 == 1 else SaleError::NotByTypeId;
     let code = ckb::cell_lock_code_hash(group);
     let mut owed: u64 = 0;
     for j in 0..n {
@@ -219,25 +227,21 @@ private fn sale_status() -> u64 {
             paid = plus(paid, ckb::cell_capacity(out));
         }
     }
-    if paid < owed { return 3; }
-    if paid_treasury() < total_fees(code) { return 4; }
-    return 0;
-}
-
-public lock sale() {
-    sale_status() == 0
+    require paid >= owed else SaleError::Unpaid;
+    require paid_treasury() >= total_fees(code) else SaleError::FeeUnpaid;
+    true
 }
 // Version-3 records. Owners, managers, namespace ids and name ids are exactly
 // 20 bytes. Thirty-two-byte loads stay inside the 98-byte fixed header.
-private const RECORD: u64 = 98;
-private const YEAR: u64 = 31536000;
-private const GRACE: u64 = 2592000;
+const RECORD: u64 = 98;
+const YEAR: u64 = 31536000;
+const GRACE: u64 = 2592000;
 
-private fn zero_id() -> Hash {
+fn zero_id() -> Hash {
     return Hash::from_bytes(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00");
 }
 
-private fn compare_id(a: Hash, b: Hash) -> u64 {
+fn compare_id(a: Hash, b: Hash) -> u64 {
     let left = a.0;
     let right = b.0;
     for i in 0..20 {
@@ -247,11 +251,11 @@ private fn compare_id(a: Hash, b: Hash) -> u64 {
     return 0;
 }
 
-private fn same_id(a: Hash, b: Hash) -> bool {
+fn same_id(a: Hash, b: Hash) -> bool {
     return compare_id(a, b) == 0;
 }
 
-private fn between(lo: Hash, hi: Hash, key: Hash) -> bool {
+fn between(lo: Hash, hi: Hash, key: Hash) -> bool {
     let left = compare_id(lo, key);
     let right = compare_id(key, hi);
     if left == 0 || right == 0 { return false; }
@@ -259,7 +263,7 @@ private fn between(lo: Hash, hi: Hash, key: Hash) -> bool {
     return left == 1 || right == 1;
 }
 
-private fn manager(raw: [u8; 32]) -> Hash {
+fn manager(raw: [u8; 32]) -> Hash {
     let field: [u8; 32] = [
         raw[12], raw[13], raw[14], raw[15], raw[16], raw[17], raw[18], raw[19],
         raw[20], raw[21], raw[22], raw[23], raw[24], raw[25], raw[26], raw[27],
@@ -269,58 +273,58 @@ private fn manager(raw: [u8; 32]) -> Hash {
     return Hash::from_bytes(field);
 }
 
-private fn old_owner(i: u64) -> Hash {
+fn old_owner(i: u64) -> Hash {
     return Hash::from_bytes(ckb::cell_data_bytes32(source::group_input(i), 58));
 }
 
-private fn new_owner(i: u64) -> Hash {
+fn new_owner(i: u64) -> Hash {
     return Hash::from_bytes(ckb::cell_data_bytes32(source::group_output(i), 58));
 }
 
-private fn old_manager(i: u64) -> Hash {
+fn old_manager(i: u64) -> Hash {
     return manager(ckb::cell_data_bytes32(source::group_input(i), 66));
 }
 
-private fn new_manager(i: u64) -> Hash {
+fn new_manager(i: u64) -> Hash {
     return manager(ckb::cell_data_bytes32(source::group_output(i), 66));
 }
 
-private fn old_id(i: u64) -> Hash {
+fn old_id(i: u64) -> Hash {
     let cell = source::group_input(i);
     let n = ckb::cell_data_size(cell) - RECORD;
     if n == 0 { return zero_id(); }
     return ckb::cell_data_blake2b_span(cell, RECORD, n);
 }
 
-private fn new_id(i: u64) -> Hash {
+fn new_id(i: u64) -> Hash {
     let cell = source::group_output(i);
     let n = ckb::cell_data_size(cell) - RECORD;
     if n == 0 { return zero_id(); }
     return ckb::cell_data_blake2b_span(cell, RECORD, n);
 }
 
-private fn old_next(i: u64) -> Hash {
+fn old_next(i: u64) -> Hash {
     return Hash::from_bytes(ckb::cell_data_bytes32(source::group_input(i), 33));
 }
 
-private fn new_next(i: u64) -> Hash {
+fn new_next(i: u64) -> Hash {
     return Hash::from_bytes(ckb::cell_data_bytes32(source::group_output(i), 33));
 }
 
-private fn old_expiry(i: u64) -> u64 {
+fn old_expiry(i: u64) -> u64 {
     return ckb::cell_data_u64_le(source::group_input(i), 53) & 1099511627775;
 }
 
-private fn new_expiry(i: u64) -> u64 {
+fn new_expiry(i: u64) -> u64 {
     return ckb::cell_data_u64_le(source::group_output(i), 53) & 1099511627775;
 }
 
-private fn record_ok(i: u64) -> bool {
+fn record_ok(i: u64) -> bool {
     let cell = source::group_input(i);
     return ckb::cell_data_size(cell) >= RECORD && ckb::cell_data_u8(cell, 0) == 3;
 }
 
-private fn equal_label(i: u64) -> bool {
+fn equal_label(i: u64) -> bool {
     let before = source::group_input(i);
     let after = source::group_output(0);
     let n = ckb::cell_data_size(after);
@@ -331,11 +335,11 @@ private fn equal_label(i: u64) -> bool {
     return true;
 }
 
-private fn same_record_hash(i: u64) -> bool {
+fn same_record_hash(i: u64) -> bool {
     return ckb::cell_data_bytes32(source::group_input(i), 1) == ckb::cell_data_bytes32(source::group_output(0), 1);
 }
 
-private fn unchanged_predecessor(i: u64) -> bool {
+fn unchanged_predecessor(i: u64) -> bool {
     let before = source::group_input(i);
     let after = source::group_output(0);
     return ckb::cell_lock_hash(before) == ckb::cell_lock_hash(after) &&
@@ -344,7 +348,7 @@ private fn unchanged_predecessor(i: u64) -> bool {
         same_id(old_owner(i), new_owner(0)) && same_id(old_manager(i), new_manager(0));
 }
 
-private fn label_error(i: u64) -> u64 {
+fn label_error(i: u64) -> u64 {
     let cell = source::output(i);
     let n = ckb::cell_data_size(cell);
     if n < RECORD || ckb::cell_data_u8(cell, 0) != 3 { return 20; }
@@ -372,13 +376,13 @@ private fn label_error(i: u64) -> u64 {
 }
 // WitnessArgs is shared with the spending Lock. Check all three optional
 // Molecule Bytes lengths even when reading only one field.
-private fn optional_bytes(i: u64, start: u64, end: u64) -> bool {
+fn optional_bytes(i: u64, start: u64, end: u64) -> bool {
     if start == end { return true; }
     if start + 4 > end { return false; }
     return witness::u32_le(source::input(i), start) + start + 4 == end;
 }
 
-private fn witness_ok(i: u64) -> bool {
+fn witness_ok(i: u64) -> bool {
     if i >= witness::count() { return false; }
     let view = source::input(i);
     let n = witness::size(view);
@@ -390,7 +394,7 @@ private fn witness_ok(i: u64) -> bool {
     return optional_bytes(i, 16, a) && optional_bytes(i, a, b) && optional_bytes(i, b, n);
 }
 
-private fn output_check(i: u64) -> u64 {
+fn output_check(i: u64) -> u64 {
     let invalid = label_error(i);
     if invalid != 0 { return invalid; }
     if !witness_ok(i) { return 21; }
@@ -403,14 +407,14 @@ private fn output_check(i: u64) -> u64 {
     return 0;
 }
 
-private const REGISTER: u64 = 1;
-private const EDIT: u64 = 2;
-private const SET_MANAGER: u64 = 3;
-private const TRANSFER: u64 = 4;
-private const RENEW: u64 = 5;
-private const RECYCLE: u64 = 6;
+const REGISTER: u64 = 1;
+const EDIT: u64 = 2;
+const SET_MANAGER: u64 = 3;
+const TRANSFER: u64 = 4;
+const RENEW: u64 = 5;
+const RECYCLE: u64 = 6;
 
-private fn operation() -> u64 {
+fn operation() -> u64 {
     if !witness_ok(0) { return 0; }
     let view = source::input(0);
     let start = witness::u32_le(view, 8) + 4;
@@ -440,7 +444,7 @@ private fn operation() -> u64 {
     return 0;
 }
 
-private fn genesis() -> u64 {
+fn genesis() -> u64 {
     let root = source::group_output(0);
     if ckb::cell_type_size(root) < ARGS + 20 { return 4; }
     let count = ckb::cell_count(source::input(0));
@@ -464,7 +468,7 @@ private fn genesis() -> u64 {
     return 0;
 }
 
-private fn identity_error(who: Hash) -> u64 {
+fn identity_error(who: Hash) -> u64 {
     if same_id(who, zero_id()) { return 38; }
     if same_id(who, ckb::cell_lock_hash(source::group_output(0))) { return 44; }
     return 0;
@@ -472,7 +476,7 @@ private fn identity_error(who: Hash) -> u64 {
 
 // 0 refuses consent, 1 grants it, 2 delegates to the input Type.
 // Two proxy levels are permitted, matching the upstream depth limit.
-private fn consent_kind(i: u64, transfer: bool) -> u64 {
+fn consent_kind(i: u64, transfer: bool) -> u64 {
     if public_payment(i) { return 0; }
     if listing(i, listing_code()) {
         if transfer || cancelled(i) { return 1; }
@@ -485,12 +489,12 @@ private fn consent_kind(i: u64, transfer: bool) -> u64 {
     return 1;
 }
 
-private fn delegated(i: u64, j: u64) -> bool {
+fn delegated(i: u64, j: u64) -> bool {
     let candidate = source::input(j);
     return ckb::cell_has_type(candidate) && names_hash(i, ckb::cell_type_hash(candidate));
 }
 
-private fn consents(i: u64, transfer: bool) -> bool {
+fn consents(i: u64, transfer: bool) -> bool {
     let kind = consent_kind(i, transfer);
     if kind != 2 { return kind == 1; }
     let n = ckb::cell_count(source::input(0));
@@ -508,7 +512,7 @@ private fn consents(i: u64, transfer: bool) -> bool {
     return false;
 }
 
-private fn authorized(who: Hash, transfer: bool) -> bool {
+fn authorized(who: Hash, transfer: bool) -> bool {
     let count = ckb::cell_count(source::input(0));
     for i in 0..count {
         if same_id(ckb::cell_lock_hash(source::input(i)), who) && consents(i, transfer) { return true; }
@@ -516,17 +520,17 @@ private fn authorized(who: Hash, transfer: bool) -> bool {
     return false;
 }
 // Parent and referral accounts are live dependencies of this namespace.
-private fn namespace_dep(i: u64) -> bool {
+fn namespace_dep(i: u64) -> bool {
     let cell = source::cell_dep(i);
     return ckb::cell_has_type(cell) && ckb::cell_type_hash(cell) == ckb::current_script_hash();
 }
 
-private fn dep_record(i: u64) -> bool {
+fn dep_record(i: u64) -> bool {
     let cell = source::cell_dep(i);
     return ckb::cell_data_size(cell) >= RECORD && ckb::cell_data_u8(cell, 0) == 3;
 }
 
-private fn parent_start(i: u64) -> u64 {
+fn parent_start(i: u64) -> u64 {
     let cell = source::group_output(i);
     let n = ckb::cell_data_size(cell);
     for pos in RECORD..n {
@@ -535,7 +539,7 @@ private fn parent_start(i: u64) -> u64 {
     return RECORD;
 }
 
-private fn is_parent(i: u64, first: u64, dep: u64) -> bool {
+fn is_parent(i: u64, first: u64, dep: u64) -> bool {
     let child = source::group_output(i);
     let parent = source::cell_dep(dep);
     let n = ckb::cell_data_size(child) - first;
@@ -546,7 +550,7 @@ private fn is_parent(i: u64, first: u64, dep: u64) -> bool {
     return true;
 }
 
-private fn check_parent(i: u64, registering: bool) -> u64 {
+fn check_parent(i: u64, registering: bool) -> u64 {
     let first = parent_start(i);
     if first == RECORD { return 0; }
     let n = ckb::cell_count(source::cell_dep(0));
@@ -567,7 +571,7 @@ private fn check_parent(i: u64, registering: bool) -> u64 {
     return 40;
 }
 
-private fn factor() -> u64 {
+fn factor() -> u64 {
     let deps = ckb::cell_count(source::cell_dep(0));
     let identity = price_identity();
     for i in 0..deps {
@@ -582,7 +586,7 @@ private fn factor() -> u64 {
     return 10000;
 }
 
-private fn annual_rate(n: u64) -> u64 {
+fn annual_rate(n: u64) -> u64 {
     if n == 0 { return MAX_VALUE; }
     if n == 1 { return 50000000000000; }
     if n == 2 { return 20000000000000; }
@@ -591,7 +595,7 @@ private fn annual_rate(n: u64) -> u64 {
     return 500000000000;
 }
 
-private fn due(i: u64, years: u64) -> u64 {
+fn due(i: u64, years: u64) -> u64 {
     let first = parent_start(i);
     let base = annual_rate(ckb::cell_data_size(source::group_output(i)) - first);
     let mut value: u64 = MAX_VALUE;
@@ -602,7 +606,7 @@ private fn due(i: u64, years: u64) -> u64 {
     return (value / 10000) * bps + ((value % 10000) * bps) / 10000;
 }
 
-private fn seller_prefix(i: u64, who: Hash) -> bool {
+fn seller_prefix(i: u64, who: Hash) -> bool {
     let raw = who.0;
     for k in 0..20 {
         if ckb::cell_lock_u8(source::input(i), ARGS + k) != raw[k] as u64 { return false; }
@@ -610,7 +614,7 @@ private fn seller_prefix(i: u64, who: Hash) -> bool {
     return true;
 }
 
-private fn independent_referral(who: Hash, cut: u64) -> bool {
+fn independent_referral(who: Hash, cut: u64) -> bool {
     if same_id(who, treasury()) { return false; }
     let mut owed: u64 = cut;
     let code = listing_code();
@@ -630,7 +634,7 @@ private fn independent_referral(who: Hash, cut: u64) -> bool {
     return paid >= owed;
 }
 
-private fn fee_check(amount: u64, registering: bool) -> u64 {
+fn fee_check(amount: u64, registering: bool) -> u64 {
     let mut value: u64 = amount;
     let cut = (amount / 100) * 10;
     if registering && cut > 0 {
@@ -649,7 +653,7 @@ private fn fee_check(amount: u64, registering: bool) -> u64 {
     return 0;
 }
 
-private fn transition(op: u64) -> u64 {
+fn transition(op: u64) -> u64 {
     if !record_ok(0) { return 20; }
     if !equal_label(0) || !same_id(old_next(0), new_next(0)) { return 27; }
     if op != RENEW && old_expiry(0) != new_expiry(0) { return 27; }
@@ -679,7 +683,7 @@ private fn transition(op: u64) -> u64 {
     return 29;
 }
 
-private fn recycle() -> u64 {
+fn recycle() -> u64 {
     if !record_ok(0) || !record_ok(1) { return 20; }
     let mut predecessor: u64 = 0;
     if !same_id(old_id(0), new_id(0)) {
@@ -700,7 +704,7 @@ private fn recycle() -> u64 {
 }
 // Walk the account group in transaction order. Witness indices are absolute
 // output positions even when other protocols place outputs first.
-public action accounts() -> u64 {
+pub action accounts() -> u64 {
     let identity = ckb::current_script_hash();
     let n = ckb::cell_count(source::output(0));
     let mut outputs: u64 = 0;
@@ -735,13 +739,13 @@ public action accounts() -> u64 {
 }
 // Resolve a Molecule table or DynVec field inside the transaction serialized
 // by CKB. The transaction and the output WitnessArgs were checked before use.
-private fn field_at(table: u64, index: u64) -> u64 {
+fn field_at(table: u64, index: u64) -> u64 {
     return table + ckb::transaction_u32_le(table + 4 + 4 * index);
 }
 
 // BLAKE2b(namespace[20] || label || owner[20] || secret[32]). All offsets
 // derive from the transaction itself, including the real output position.
-private fn commitment(i: u64, start: u64) -> Hash {
+fn commitment(i: u64, start: u64) -> Hash {
     let raw = field_at(0, 0);
     let out = field_at(field_at(raw, 4), i);
     let script_start = field_at(out, 2);
@@ -750,39 +754,26 @@ private fn commitment(i: u64, start: u64) -> Hash {
     let offsets: Vec<u64> = [script_start + ARGS, data_start + RECORD, data_start + 58, witness_start + start];
     let lengths: Vec<u64> = [20, ckb::cell_data_size(source::output(i)) - RECORD, 20, 32];
     let empty: Vec<u8> = [];
-    return ckb::transaction_blake2b_gather(offsets, lengths, empty, empty);
+    return ckb::transaction_blake2b_gather((offsets, lengths), empty, empty);
 }
 
-// CKB exposes the committed input header only if it is in HeaderDeps.
-// Find an unambiguous timestamp even when that header is not the first.
-// A rate alone is insufficient. Require the full DAO field match, and
-// reject different timestamps for any equal rate until the compiler
-// exposes direct Input header timestamps.
-private fn committed_seconds(index: u64) -> u64 {
+// Resolve the creating block by the hash of the exact packed CKB Header.
+// Extra dependencies may share any subset of fields, including the entire DAO.
+resource CommitCell has store { opening: Hash, }
+
+fn committed_seconds(index: u64) -> u64 {
     let headers = field_at(field_at(0, 0), 2);
     let count = ckb::transaction_u32_le(headers);
     if count == 0 { return MAX_VALUE; }
-    let cell = source::input(index);
-    let target = dao::input_accumulated_rate(cell);
-    let mut selected: u64 = count;
-    let mut now: u64 = MAX_VALUE;
+    let commit = ckb::input::<CommitCell>(index);
+    let hash = commit.creation_header_hash;
     for j in 0..count {
-        let header = source::header_dep(j);
-        if dao::accumulated_rate(header) == target {
-            let seconds = ckb::timestamp_millis_to_u64(ckb::header_dep(j).timestamp) / 1000;
-            if selected == count {
-                now = seconds;
-                selected = j;
-            }
-            if now != seconds { return MAX_VALUE; }
-        }
+        let header = ckb::header_dep(j);
+        if header.hash == hash { return ckb::timestamp_millis_to_u64(header.timestamp) / 1000; }
     }
-    if selected == count { return MAX_VALUE; }
-    dao::require_header_dep_for_input(cell, source::header_dep(selected));
-    return now;
+    return MAX_VALUE;
 }
-
-private fn commit_check(i: u64) -> u64 {
+fn commit_check(i: u64) -> u64 {
     let view = source::input(i);
     let start = witness::u32_le(view, 8) + 4;
     if start + 32 != witness::u32_le(view, 12) { return 36; }
@@ -806,7 +797,7 @@ private fn commit_check(i: u64) -> u64 {
     return 36;
 }
 
-private fn register_name(i: u64) -> u64 {
+fn register_name(i: u64) -> u64 {
     if !record_ok(0) { return 20; }
     let id = new_id(1);
     if same_id(id, zero_id()) { return 46; }
