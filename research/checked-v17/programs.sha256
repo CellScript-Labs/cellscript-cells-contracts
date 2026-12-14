@@ -1,0 +1,4 @@
+ca0f020db3d786dcbf2beb74c45430ee6fe22eed9d24d103b3604d2904aacc43  .deps/cells-contracts/target/test-treasury/riscv64imac-unknown-none-elf/release/account-lock
+e2cb7005ea45a87c7f5d34e7e93156b3f5cab2df0cf8073cbf25b0ba96818256  .deps/cells-contracts/target/test-treasury/riscv64imac-unknown-none-elf/release/price-cell-type
+56dacfb7724d435793ff1122df48c2f0f900f10af6cb6eb320ea21888952f773  target/artifacts/account-lock
+289e74a8076ab7e4e4426a20cb6a2e6e82f82aff353e9b36cf54ac80fab24cc0  target/artifacts/price-cell-type

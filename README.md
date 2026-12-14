@@ -1,5 +1,7 @@
 # Cells names in CellScript
 
+[Signed replay on 0.40](research/checked-v17/) covers 4 entries and 398 proof records in each admission mode. Both modes passed 26 generated SDK tests. The report identifies the programs exercised on a fresh local chain.
+
 An independent implementation of [LusoCryptoLabs’ Cells contracts](https://github.com/LusoCryptoLabs/cells-contracts/tree/6d29dab2770fa0980e13b9cbeefff0c844ef4101) by tecmeup123, LCL and contributors. The Rust reference is `6d29dab2`. Both the [original](licenses/LusoCryptoLabs-MIT) and [new contributions](LICENSE) use MIT.
 
 The [four registry programs](src/contracts.cell) match all **96 paired CKB-VM exits** and pass **191 unchanged upstream integration tests**. Three additional upstream tests remain ignored. Registration selects the commitment input's exact header even when two headers have equal DAO rates. The sale Lock returns the original business errors. The [measurements](docs/VERIFICATION.md) cover this corpus only. No production or formal equivalence is claimed.
