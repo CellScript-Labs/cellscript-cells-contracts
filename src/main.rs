@@ -28,7 +28,7 @@ fn identity(name: &str) -> String {
 }
 
 fn source(entry: &str) -> String {
-    let original = fs::read_to_string("src/contracts.cell").unwrap();
+    let original = fs::read_to_string("src/common.cell").unwrap();
     let source =
         bind(&original, "57d926a44d83fc13b21ce037b1e31f4223e3c867cfa3f60e1324d5bfd5cd742d", &identity("treasury-hash"));
     let source =
@@ -53,8 +53,17 @@ fn main() {
         ("account-lock", "hold", true),
         ("account-cell-type", "accounts", false),
     ] {
-        let src = String::from("target/source/contracts.cell");
-        fs::write(&src, source(entry)).unwrap();
+        let module = match entry {
+            "price" => "price",
+            "accounts" => "contracts",
+            "hold" | "sale" => "locks",
+            _ => unreachable!(),
+        };
+        let folder = Utf8Path::new("target/source").join(entry);
+        fs::create_dir_all(&folder).unwrap();
+        let src = folder.join(format!("{module}.cell"));
+        fs::write(folder.join("common.cell"), source(entry)).unwrap();
+        fs::copy(format!("src/{module}.cell"), &src).unwrap();
         let file = Utf8Path::new("target/artifacts").join(name);
         let opts = CompileOptions {
             target: Some("riscv64-elf".into()),

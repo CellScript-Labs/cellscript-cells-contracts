@@ -12,7 +12,7 @@ The account action checks all output record hashes and exact V3 headers, links, 
 
 [The oracle](../scripts/oracle.sh) runs both Makefile targets on the unmodified revision with locked Cargo inputs. GNU riscv64-unknown-elf GCC 13.2.0 and binutils 2.42 come from Ubuntu noble packages in [the checksum list](../scripts/toolchain.sha256). The Makefile remaps Cargo home for panic locations. `tests/oracle.rs` checks the four CKB data hashes and sizes against the [upstream deployment manifest](https://github.com/LusoCryptoLabs/cells-contracts/tree/6d29dab2770fa0980e13b9cbeefff0c844ef4101#check-that-this-is-what-runs) using its three published constants. This is a build comparison with the authors’ manifest. It does not query current chain state.
 
-The mock harness uses a separate treasury, sale Type ID and Data1 price dependency computed by the three unchanged upstream utilities. The Rust and CellScript account groups each bind the price hash of their corresponding executable. The [compiler driver](../src/main.rs) replaces exactly one occurrence per deployment constant, emits four ELF files and checks their metadata, lowering and source maps. Entry selection uses the default optimizer and denies unsupported executable surfaces. Strict ProofPlan checking reports zero issues across 398 records. EffectFacts agree with typed projections, including transaction reads, input and dependency headers, input witnesses and cross-function script reads. No proof of underlying economic invariants follows from the metadata checks alone.
+The mock harness uses a separate treasury, sale Type ID and Data1 price dependency computed by the three unchanged upstream utilities. The Rust and CellScript account groups each bind the price hash of their corresponding executable. The [compiler driver](../src/main.rs) replaces exactly one occurrence per deployment constant, emits four ELF files and checks their metadata, lowering and source maps. Entry selection uses the default optimizer and denies unsupported executable surfaces. Strict ProofPlan checking reports zero issues across 492 records. EffectFacts agree with typed projections, including transaction reads, input and dependency headers, input witnesses and cross-function script reads. No proof of underlying economic invariants follows from the metadata checks alone.
 
 | Test run | Passed | Notes |
 | --- | ---: | --- |
@@ -27,11 +27,11 @@ The [independent fixtures](../tests/paired.rs) run using ckb-testtool 1.1.1, ckb
 
 | Group | Comparable accepts / rejects | Cycles Rust → CellScript | ELF bytes | Peak observed stack bytes | Peak touched guest bytes | Code Cell CKB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Account Type | 18 / 39 | 6,202,052 → 6,034,611 | 44,072 → 53,608 | 2,272 → 13,312 | 589,824 → 69,632 | 44,133 → 53,669 |
+| Account Type | 18 / 39 | 6,202,052 → 5,631,932 | 44,072 → 53,736 | 2,272 → 11,552 | 589,824 → 73,728 | 44,133 → 53,797 |
 | Uniform Lock | 1 / 0 | 636 → 626 | 1,152 → 656 | 0 → 16 | 16,384 → 12,288 | 1,213 → 717 |
-| Price Type | 4 / 15 | 359,938 → 237,558 | 22,984 → 14,656 | 1,760 → 2,848 | 569,344 → 24,576 | 23,045 → 14,717 |
-| Sale Lock | 8 / 11 | 989,732 → 872,629 | 18,632 → 18,128 | 1,696 → 3,168 | 565,248 → 28,672 | 18,758 → 18,254 |
+| Price Type | 4 / 15 | 359,938 → 218,577 | 22,984 → 14,320 | 1,760 → 2,864 | 569,344 → 24,576 | 23,045 → 14,381 |
+| Sale Lock | 8 / 11 | 989,732 → 757,185 | 18,632 → 18,192 | 1,696 → 3,088 | 565,248 → 28,672 | 18,758 → 18,318 |
 
-Total group cycles across 96 pairs are 7,552,358 → 7,145,424. Individual paths can regress. Observed stack displacement and the number of touched guest pages measure different things. Neither supplies a static upper bound. Capacity models a 20-byte-argument funding Lock with 61 bytes of overhead plus 65 for the sale Type ID, excluding margins and miner fees. The [raw report](measurements.json) includes each script and transaction digest.
+Total group cycles across 96 pairs are 7,552,358 → 6,608,320. Individual paths can regress. Observed stack displacement and the number of touched guest pages measure different things. Neither supplies a static upper bound. Capacity models a 20-byte-argument funding Lock with 61 bytes of overhead plus 65 for the sale Type ID, excluding margins and miner fees. The [raw report](measurements.json) includes each script and transaction digest.
 
 **Header selection.** Registration binds the commitment Cell to its creating header hash. Both programs accept `ambiguous-time`, which provides synthetic headers with identical DAO fields and different timestamps. Both return 4 when the required header is absent. The synthetic pair tests selection in isolation.

@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: MIT
+// Independent translation of LusoCryptoLabs/cells-contracts, version 3 records.
+// Pin treasury, listing code and price script independently for each deployment.
+module cells::locks;
+
+error SaleError {
+    Encoding = 1,
+    BadArgs = 2,
+    Unpaid = 3,
+    FeeUnpaid = 4,
+    NotByTypeId = 5,
+}
+
+use cells::common::{
+    ARGS, plus, offer_amount, listing, names_hash, cancelled, same_seller,
+    pure, paid_treasury, total_fees, proceeds,
+};
+
+// Uniform accounting lock. Only account-cell-type enforces name permissions.
+// Never hold plain funds under this Lock.
+pub lock hold() {
+    true
+}
+
+pub lock sale() {
+    let group = source::group_input(0);
+    require ckb::cell_lock_size(group) == ARGS + 40 else SaleError::BadArgs;
+    let id = ckb::current_script_hash();
+    let n = ckb::cell_count(source::input(0));
+    let mut current: u64 = n;
+    for i in 0..n {
+        if ckb::cell_lock_hash(source::input(i)) == id { current = i; }
+    }
+    require current < n else SaleError::Encoding;
+    if cancelled(current) { return true; }
+    require offer_amount(current) != 0 else SaleError::BadArgs;
+    require ckb::cell_lock_hash_type(group) as u64 == 1 else SaleError::NotByTypeId;
+    let code = ckb::cell_lock_code_hash(group);
+    let mut owed: u64 = 0;
+    for j in 0..n {
+        if listing(j, code) && same_seller(current, j) { owed = plus(owed, proceeds(j)); }
+    }
+    let mut paid: u64 = 0;
+    let outputs = ckb::cell_count(source::output(0));
+    for k in 0..outputs {
+        let out = source::output(k);
+        if names_hash(current, ckb::cell_lock_hash(out)) && pure(k) {
+            paid = plus(paid, ckb::cell_capacity(out));
+        }
+    }
+    require paid >= owed else SaleError::Unpaid;
+    require paid_treasury() >= total_fees(code) else SaleError::FeeUnpaid;
+    true
+}

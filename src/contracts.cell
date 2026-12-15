@@ -3,237 +3,52 @@
 // Pin treasury, listing code and price script independently for each deployment.
 module cells::names;
 
-error SaleError {
-    Encoding = 1,
-    BadArgs = 2,
-    Unpaid = 3,
-    FeeUnpaid = 4,
-    NotByTypeId = 5,
+error AccountError {
+    Encoding = 4,
+    MalformedAccountData = 20,
+    WitnessHashMismatch = 21,
+    UnknownAction = 23,
+    NotInPredecessorRange = 24,
+    LinkedListBroken = 25,
+    StructuralDrift = 27,
+    NotExpired = 28,
+    Unauthorized = 29,
+    InvalidCharset = 30,
+    InvalidLength = 31,
+    GenesisSeedMissing = 34,
+    InsufficientPrice = 35,
+    CommitMissing = 36,
+    CommitTooYoung = 37,
+    NullOwner = 38,
+    ExpiryTooSoon = 39,
+    ParentMissing = 40,
+    ParentOutlived = 41,
+    TreasuryUnpaid = 42,
+    TermTooLong = 43,
+    OwnerIsCellLock = 44,
+    TooDeep = 45,
+    RootNotRecyclable = 46,
+    CommitNotOwned = 47,
+    CellLockNotAccountLock = 48,
 }
 
-const ARGS: u64 = 53;
-const MAX_VALUE: u64 = 18446744073709551615;
+use cells::common::{
+    ARGS, MAX_VALUE, treasury, listing_code, price_identity, valid_factor,
+    relative_delay, plus, public_payment, listing, names_hash, cancelled,
+    pure, paid_treasury, total_fees, proceeds,
+};
 
-fn treasury() -> Hash {
-    return Hash::from_bytes(b"\x57\xd9\x26\xa4\x4d\x83\xfc\x13\xb2\x1c\xe0\x37\xb1\xe3\x1f\x42\x23\xe3\xc8\x67\xcf\xa3\xf6\x0e\x13\x24\xd5\xbf\xd5\xcd\x74\x2d");
-}
-
-fn listing_code() -> Hash {
-    return Hash::from_bytes(b"\x08\x6c\x8f\x4e\x9d\x42\x72\xe3\xdf\xba\xca\x39\x97\x92\xf7\x30\xe6\x60\x45\x91\xe8\x79\x31\xee\x6d\x67\x04\x7a\x3c\x90\x08\x79");
-}
-
-fn price_identity() -> Hash {
-    return Hash::from_bytes(b"\x3f\x1c\x9a\x47\xd6\x66\xbd\x0b\x5f\x9a\x4b\x2b\x3a\xfd\x7c\x20\x21\x62\x80\xdb\xcf\xad\xdd\x13\x74\x87\x80\xcd\xfc\xbb\x75\x86");
-}
-
-// The price singleton hashes the first packed CellInput and absolute output position.
-struct PriceSeed has copy, drop, store, fixed, serializable, non_linear {
-    since_value: u64,
-    previous_tx: Hash,
-    previous_index: u32,
-    output_index: u64,
-}
-
-fn price_id() -> bool {
-    let first = source::input(0);
-    let singleton = source::group_output(0);
-    if ckb::cell_type_size(singleton) != ARGS + 32 { return false; }
-    let count = ckb::cell_count(source::output(0));
-    let own = ckb::current_script_hash();
-    for i in 0..count {
-        let cell = source::output(i);
-        if ckb::cell_has_type(cell) && ckb::cell_type_hash(cell) == own {
-            let seed = new PriceSeed {
-                since_value: ckb::input_since_at(first),
-                previous_tx: ckb::input_out_point_tx_hash(first),
-                previous_index: ckb::input_out_point_index(first),
-                output_index: i,
-            };
-            let id = ckb::hash_data_packed(seed).0;
-            for j in 0..32 {
-                if ckb::cell_type_u8(singleton, ARGS + j) != id[j] as u64 { return false; }
-            }
-            return true;
-        }
-    }
-    return false;
-}
-
-fn valid_factor(bps: u64) -> bool {
-    return bps >= 126 && bps <= 10000;
-}
-
-fn relative_delay(since_value: u64, minimum: u64) -> bool {
-    return since_value >> 56 == 192 && (since_value & 72057594037927935) >= minimum;
-}
-
-pub action price() -> u64 {
-    if ckb::cell_count(source::group_output(0)) != 1 { return 3; }
-    let after = source::group_output(0);
-    if ckb::cell_data_size(after) != 5 || ckb::cell_data_u8(after, 0) != 1 { return 6; }
-    let next = ckb::cell_data_u32_le(after, 1) as u64;
-    if !valid_factor(next) { return 6; }
-    let inputs = ckb::cell_count(source::group_input(0));
-    if inputs == 0 {
-        if !price_id() { return 2; }
-        return 0;
-    }
-    if inputs != 1 { return 3; }
-    let before = source::group_input(0);
-    if ckb::cell_lock_hash(before) != ckb::cell_lock_hash(after) { return 4; }
-    if ckb::cell_capacity(before) > ckb::cell_capacity(after) { return 5; }
-    if ckb::cell_data_size(before) != 5 || ckb::cell_data_u8(before, 0) != 1 { return 6; }
-    let old = ckb::cell_data_u32_le(before, 1) as u64;
-    if !valid_factor(old) { return 6; }
-    if next * 16 < old * 15 || next * 16 > old * 17 { return 7; }
-    if !relative_delay(ckb::input_since_at(before), 21600) { return 8; }
-    return 0;
-}
-
-// Uniform accounting lock. Only account-cell-type enforces name permissions.
-// Never hold plain funds under this Lock.
-pub lock hold() {
-    true
-}
-
-fn plus(a: u64, b: u64) -> u64 {
-    if MAX_VALUE - a < b { return MAX_VALUE; }
-    return a + b;
-}
-
-// These are the deployment identities known to the upstream revision.
-// The caller is responsible for preventing unsupported public locks as owners.
-fn public_payment(i: u64) -> bool {
-    let cell = source::input(i);
-    let code = ckb::cell_lock_code_hash(cell);
-    if code == Hash::from_bytes(b"\xd3\x69\x59\x7f\xf4\x7f\x29\xfb\xc0\xd4\x7d\x2e\x37\x75\x37\x0d\x12\x50\xb8\x51\x40\xc6\x70\xe4\x71\x8a\xf7\x12\x98\x3a\x23\x54") { return true; }
-    if code == Hash::from_bytes(b"\x34\x19\xa1\xc0\x9e\xb2\x56\x7f\x65\x52\xee\x7a\x8e\xcf\xfd\x64\x15\x5c\xff\xe0\xf1\x79\x6e\x6e\x61\xec\x08\x8d\x74\x0c\x13\x56") { return true; }
-    if code == Hash::from_bytes(b"\xbf\x43\xc3\x60\x24\x55\x79\x8c\x1a\x61\xa5\x96\xe0\xd9\x52\x78\x86\x4c\x55\x2f\xaf\xe2\x31\xc0\x63\xb3\xfa\xbf\x97\xa8\xfe\xbc") { return true; }
-    if code == Hash::from_bytes(b"\x58\xc5\xf4\x91\xab\xa6\xd6\x16\x78\xb7\xcf\x7e\xdf\x49\x10\xb1\xf5\xe0\x0e\xc0\xcd\xe2\xf4\x2e\x0a\xbb\x4f\xd9\xaf\xf2\x5a\x63") { return true; }
-    if code == Hash::from_bytes(b"\x86\xa1\xc6\x98\x7a\x4a\xcb\xe1\xa8\x87\xcc\xa4\xc9\xdd\x2a\xc9\xfc\xb0\x74\x05\xbb\xed\xa5\x1b\x86\x1b\x18\xbb\xf7\x49\x2c\x4b") { return true; }
-    if code == Hash::from_bytes(b"\xcd\x69\xba\x81\x6f\x74\x71\xe5\x91\x10\x05\x8a\xa3\x73\x87\xc3\x62\xed\x9a\x24\x0c\xd1\x78\xf7\xbb\x1e\xce\xe3\x86\xcb\x31\xe6") { return true; }
-    if code == Hash::from_bytes(b"\x0f\xb3\x43\x95\x3e\xe7\x8c\x99\x86\xb0\x91\xde\xfb\x62\x52\x15\x4e\x0b\xb5\x10\x44\xfd\x28\x79\xfd\xe5\xb2\x73\x14\x50\x61\x11") { return true; }
-    if code == Hash::from_bytes(b"\xd6\xa5\xa0\xed\xb1\x52\xe8\x8e\x8b\xbc\x70\x2e\x16\x44\x41\xcb\x38\x90\xfa\xe3\x5d\xa6\x72\xb4\x08\xd2\x8c\xa9\xa1\xbd\xe3\xee") { return true; }
-    if code == Hash::from_bytes(b"\xef\xfe\x37\x74\x19\x25\x6d\x15\x0d\x68\x36\x8d\x7c\xb5\x73\x1e\xda\xd3\x9d\x18\x05\xa8\xc2\xc7\x3c\xe8\xe9\x61\x5b\x9f\x98\x78") { return true; }
-    let omni = code == Hash::from_bytes(b"\x9b\x81\x97\x93\xa6\x44\x63\xae\xd7\x7c\x61\x5d\x6c\xb2\x26\xee\xa5\x48\x7c\xcf\xc0\x78\x30\x43\xa5\x87\x25\x4c\xda\x2b\x6f\x26") ||
-        code == Hash::from_bytes(b"\xf3\x29\xef\xfd\x1c\x47\x5a\x29\x78\x45\x3c\x86\x00\xe1\xea\xf0\xbc\x20\x87\xee\x09\x3c\x3e\xe6\x4c\xc9\x6e\xc6\x84\x77\x52\xcb") ||
-        code == Hash::from_bytes(b"\x79\xf9\x0b\xb5\xe8\x92\xd8\x0d\xd2\x13\x43\x9e\xea\xb5\x51\x12\x0e\xb4\x17\x67\x88\x24\xf2\x82\xb4\xff\xb5\xf2\x1b\xad\x2e\x1e") ||
-        code == Hash::from_bytes(b"\x76\x8f\x30\x66\x81\xda\x23\x2c\xeb\x0b\x94\xf4\x36\xc5\xf8\x13\x37\x71\x79\x76\x2a\x83\x1c\x5a\xd8\x79\x7b\xd4\xfd\x2d\x11\x8d") ||
-        code == Hash::from_bytes(b"\x6b\x29\xb6\xf1\x03\x46\xb4\x3c\x54\x0e\x53\x80\x6b\xa8\x8b\xa0\xfe\x3a\x0c\x3a\x29\xd7\x44\x8e\xf5\x55\x84\x0c\x8f\x83\x18\xfa");
-    if !omni { return false; }
-    if ckb::cell_lock_size(cell) <= ARGS + 21 { return true; }
-    return (ckb::cell_lock_u8(cell, ARGS + 21) & 2) != 0;
-}
-
-fn sale_fee(amount: u64) -> u64 {
-    if amount / 100 >= 6300000000 { return amount / 100; }
-    if amount >= 63000000000 { return 6300000000; }
-    return 0;
-}
-
-fn offer_amount(i: u64) -> u64 {
-    let mut amount: u64 = 0;
-    for j in 0..8 {
-        amount = amount * 256 + ckb::cell_lock_u8(source::input(i), ARGS + 39 - j);
-    }
-    return amount;
-}
-
-fn listing(i: u64, code: Hash) -> bool {
-    let cell = source::input(i);
-    return ckb::cell_lock_size(cell) == ARGS + 40 && ckb::cell_lock_hash_type(cell) as u64 == 1
-        && ckb::cell_lock_code_hash(cell) == code;
-}
-
-// Compare a script hash against the first 32 bytes of this input's lock args.
-fn names_hash(i: u64, which: Hash) -> bool {
-    let raw = which.0;
-    for j in 0..32 {
-        if ckb::cell_lock_u8(source::input(i), ARGS + j) != raw[j] as u64 { return false; }
-    }
-    return true;
-}
-
-fn cancelled(i: u64) -> bool {
-    let n = ckb::cell_count(source::input(0));
-    for k in 0..n {
-        if names_hash(i, ckb::cell_lock_hash(source::input(k))) && !public_payment(k) { return true; }
-    }
-    return false;
-}
-
-fn same_seller(i: u64, j: u64) -> bool {
-    for k in 0..32 {
-        if ckb::cell_lock_u8(source::input(i), ARGS + k) != ckb::cell_lock_u8(source::input(j), ARGS + k) { return false; }
-    }
-    return true;
-}
-
-fn pure(i: u64) -> bool {
-    let cell = source::output(i);
-    return !ckb::cell_has_type(cell) && ckb::cell_data_size(cell) == 0;
-}
-
-fn paid_treasury() -> u64 {
-    let mut paid: u64 = 0;
-    let n = ckb::cell_count(source::output(0));
-    let wallet = treasury();
-    for i in 0..n {
-        let out = source::output(i);
-        if ckb::cell_lock_hash(out) == wallet && pure(i) {
-            paid = plus(paid, ckb::cell_capacity(out));
-        }
-    }
-    return paid;
-}
-
-fn total_fees(code: Hash) -> u64 {
-    let mut owed: u64 = 0;
-    let n = ckb::cell_count(source::input(0));
-    for i in 0..n {
-        if listing(i, code) && !cancelled(i) { owed = plus(owed, sale_fee(offer_amount(i))); }
-    }
-    return owed;
-}
-
-fn proceeds(i: u64) -> u64 {
-    let amount = offer_amount(i);
-    return plus(amount - sale_fee(amount), ckb::cell_capacity(source::input(i)));
-}
-
-pub lock sale() {
-    let group = source::group_input(0);
-    require ckb::cell_lock_size(group) == ARGS + 40 else SaleError::BadArgs;
-    let id = ckb::current_script_hash();
-    let n = ckb::cell_count(source::input(0));
-    let mut current: u64 = n;
-    for i in 0..n {
-        if ckb::cell_lock_hash(source::input(i)) == id { current = i; }
-    }
-    require current < n else SaleError::Encoding;
-    if cancelled(current) { return true; }
-    require offer_amount(current) != 0 else SaleError::BadArgs;
-    require ckb::cell_lock_hash_type(group) as u64 == 1 else SaleError::NotByTypeId;
-    let code = ckb::cell_lock_code_hash(group);
-    let mut owed: u64 = 0;
-    for j in 0..n {
-        if listing(j, code) && same_seller(current, j) { owed = plus(owed, proceeds(j)); }
-    }
-    let mut paid: u64 = 0;
-    let outputs = ckb::cell_count(source::output(0));
-    for k in 0..outputs {
-        let out = source::output(k);
-        if names_hash(current, ckb::cell_lock_hash(out)) && pure(k) {
-            paid = plus(paid, ckb::cell_capacity(out));
-        }
-    }
-    require paid >= owed else SaleError::Unpaid;
-    require paid_treasury() >= total_fees(code) else SaleError::FeeUnpaid;
-    true
-}
 // Version-3 records. Owners, managers, namespace ids and name ids are exactly
 // 20 bytes. Thirty-two-byte loads stay inside the 98-byte fixed header.
-const RECORD: u64 = 98;
+struct AccountHeader has fixed, serializable {
+    version: u8,
+    records_hash: Hash,
+    successor: [u8; 20],
+    expiry_le: [u8; 5],
+    owner: [u8; 20],
+    manager: [u8; 20],
+}
+const RECORD: u64 = encoded_size::<AccountHeader>();
 const YEAR: u64 = 31536000;
 const GRACE: u64 = 2592000;
 
@@ -348,31 +163,30 @@ fn unchanged_predecessor(i: u64) -> bool {
         same_id(old_owner(i), new_owner(0)) && same_id(old_manager(i), new_manager(0));
 }
 
-fn label_error(i: u64) -> u64 {
+fn check_label(i: u64) {
     let cell = source::output(i);
     let n = ckb::cell_data_size(cell);
-    if n < RECORD || ckb::cell_data_u8(cell, 0) != 3 { return 20; }
-    if n == RECORD { return 0; }
-    if n > RECORD + 40 { return 31; }
+    require !(n < RECORD || ckb::cell_data_u8(cell, 0) != 3) else AccountError::MalformedAccountData;
+    if n == RECORD { return; }
+    require n <= RECORD + 40 else AccountError::InvalidLength;
     let mut previous: u64 = 46;
     let mut dots: u64 = 0;
     for pos in RECORD..n {
         let octet = ckb::cell_data_u8(cell, pos);
         if octet == 46 {
-            if previous == 46 || previous == 45 { return 30; }
+            require !(previous == 46 || previous == 45) else AccountError::InvalidCharset;
             dots += 1;
         } else {
             if octet == 45 {
-                if previous == 46 { return 30; }
+                require previous != 46 else AccountError::InvalidCharset;
             } else {
-                if !((octet >= 48 && octet <= 57) || (octet >= 97 && octet <= 122)) { return 30; }
+                require !(!((octet >= 48 && octet <= 57) || (octet >= 97 && octet <= 122))) else AccountError::InvalidCharset;
             }
         }
         previous = octet;
     }
-    if previous == 46 || previous == 45 { return 30; }
-    if dots > 1 { return 45; }
-    return 0;
+    require !(previous == 46 || previous == 45) else AccountError::InvalidCharset;
+    require dots <= 1 else AccountError::TooDeep;
 }
 // WitnessArgs is shared with the spending Lock. Check all three optional
 // Molecule Bytes lengths even when reading only one field.
@@ -394,17 +208,15 @@ fn witness_ok(i: u64) -> bool {
     return optional_bytes(i, 16, a) && optional_bytes(i, a, b) && optional_bytes(i, b, n);
 }
 
-fn output_check(i: u64) -> u64 {
-    let invalid = label_error(i);
-    if invalid != 0 { return invalid; }
-    if !witness_ok(i) { return 21; }
+fn output_check(i: u64) {
+    check_label(i);
+    require witness_ok(i) else AccountError::WitnessHashMismatch;
     let view = source::input(i);
     let start = witness::u32_le(view, 12) + 4;
     let end = witness::size(view);
-    if start > end { return 21; }
+    require start <= end else AccountError::WitnessHashMismatch;
     let expected = Hash::from_bytes(ckb::cell_data_bytes32(source::output(i), 1));
-    if witness::blake2b_span(view, start, end - start) != expected { return 21; }
-    return 0;
+    require witness::blake2b_span(view, start, end - start) == expected else AccountError::WitnessHashMismatch;
 }
 
 const REGISTER: u64 = 1;
@@ -444,9 +256,9 @@ fn operation() -> u64 {
     return 0;
 }
 
-fn genesis() -> u64 {
+fn genesis() {
     let root = source::group_output(0);
-    if ckb::cell_type_size(root) < ARGS + 20 { return 4; }
+    require ckb::cell_type_size(root) >= ARGS + 20 else AccountError::Encoding;
     let count = ckb::cell_count(source::input(0));
     let mut token: bool = false;
     for i in 0..count {
@@ -460,18 +272,16 @@ fn genesis() -> u64 {
             if equal { token = true; }
         }
     }
-    if !token { return 34; }
-    if ckb::cell_count(root) != 1 { return 25; }
-    if !same_id(new_id(0), zero_id()) || !same_id(new_next(0), zero_id()) { return 25; }
-    if ckb::cell_data_size(root) != RECORD { return 20; }
-    if !same_id(new_owner(0), zero_id()) || !same_id(new_manager(0), zero_id()) { return 20; }
-    return 0;
+    require token else AccountError::GenesisSeedMissing;
+    require ckb::cell_count(root) == 1 else AccountError::LinkedListBroken;
+    require !(!same_id(new_id(0), zero_id()) || !same_id(new_next(0), zero_id())) else AccountError::LinkedListBroken;
+    require ckb::cell_data_size(root) == RECORD else AccountError::MalformedAccountData;
+    require !(!same_id(new_owner(0), zero_id()) || !same_id(new_manager(0), zero_id())) else AccountError::MalformedAccountData;
 }
 
-fn identity_error(who: Hash) -> u64 {
-    if same_id(who, zero_id()) { return 38; }
-    if same_id(who, ckb::cell_lock_hash(source::group_output(0))) { return 44; }
-    return 0;
+fn check_identity(who: Hash) {
+    require !same_id(who, zero_id()) else AccountError::NullOwner;
+    require !same_id(who, ckb::cell_lock_hash(source::group_output(0))) else AccountError::OwnerIsCellLock;
 }
 
 // 0 refuses consent, 1 grants it, 2 delegates to the input Type.
@@ -550,25 +360,25 @@ fn is_parent(i: u64, first: u64, dep: u64) -> bool {
     return true;
 }
 
-fn check_parent(i: u64, registering: bool) -> u64 {
+fn check_parent(i: u64, registering: bool) {
     let first = parent_start(i);
-    if first == RECORD { return 0; }
+    if first == RECORD { return; }
     let n = ckb::cell_count(source::cell_dep(0));
     for j in 0..n {
         if namespace_dep(j) {
-            if !dep_record(j) { return 20; }
+            require dep_record(j) else AccountError::MalformedAccountData;
             if is_parent(i, first, j) {
                 let parent = source::cell_dep(j);
                 let owner = Hash::from_bytes(ckb::cell_data_bytes32(parent, 58));
-                if registering && !authorized(owner, false) { return 29; }
+                require !(registering && !authorized(owner, false)) else AccountError::Unauthorized;
                 let expiry = ckb::cell_data_u64_le(parent, 53) & 1099511627775;
-                if new_expiry(i) > expiry { return 41; }
-                if !registering && !authorized(owner, false) { return 29; }
-                return 0;
+                require new_expiry(i) <= expiry else AccountError::ParentOutlived;
+                require !(!registering && !authorized(owner, false)) else AccountError::Unauthorized;
+                return;
             }
         }
     }
-    return 40;
+    require false else AccountError::ParentMissing;
 }
 
 fn factor() -> u64 {
@@ -634,7 +444,7 @@ fn independent_referral(who: Hash, cut: u64) -> bool {
     return paid >= owed;
 }
 
-fn fee_check(amount: u64, registering: bool) -> u64 {
+fn fee_check(amount: u64, registering: bool) {
     let mut value: u64 = amount;
     let cut = (amount / 100) * 10;
     if registering && cut > 0 {
@@ -642,65 +452,61 @@ fn fee_check(amount: u64, registering: bool) -> u64 {
         let mut found: bool = false;
         for i in 0..n {
             if !found && namespace_dep(i) {
-                if !dep_record(i) { return 20; }
+                require dep_record(i) else AccountError::MalformedAccountData;
                 let who = Hash::from_bytes(ckb::cell_data_bytes32(source::cell_dep(i), 58));
                 if independent_referral(who, cut) { found = true; }
             }
         }
         if found { value = amount - cut; }
     }
-    if paid_treasury() < plus(value, total_fees(listing_code())) { return 42; }
-    return 0;
+    require paid_treasury() >= plus(value, total_fees(listing_code())) else AccountError::TreasuryUnpaid;
 }
 
-fn transition(op: u64) -> u64 {
-    if !record_ok(0) { return 20; }
-    if !equal_label(0) || !same_id(old_next(0), new_next(0)) { return 27; }
-    if op != RENEW && old_expiry(0) != new_expiry(0) { return 27; }
-    if op != TRANSFER && !same_id(old_owner(0), new_owner(0)) { return 27; }
-    if (op == EDIT || op == RENEW) && !same_id(old_manager(0), new_manager(0)) { return 27; }
-    if op != EDIT && !same_record_hash(0) { return 27; }
+fn transition(op: u64) {
+    require record_ok(0) else AccountError::MalformedAccountData;
+    require !(!equal_label(0) || !same_id(old_next(0), new_next(0))) else AccountError::StructuralDrift;
+    require !(op != RENEW && old_expiry(0) != new_expiry(0)) else AccountError::StructuralDrift;
+    require !(op != TRANSFER && !same_id(old_owner(0), new_owner(0))) else AccountError::StructuralDrift;
+    require !((op == EDIT || op == RENEW) && !same_id(old_manager(0), new_manager(0))) else AccountError::StructuralDrift;
+    require !(op != EDIT && !same_record_hash(0)) else AccountError::StructuralDrift;
     if op == SET_MANAGER {
-        let invalid = identity_error(new_manager(0));
-        if invalid != 0 { return invalid; }
+        check_identity(new_manager(0));
     }
     if op == TRANSFER {
-        let invalid = identity_error(new_owner(0));
-        if invalid != 0 { return invalid; }
+        check_identity(new_owner(0));
     }
-    if ckb::cell_capacity(source::group_output(0)) < ckb::cell_capacity(source::group_input(0)) { return 27; }
-    if op == TRANSFER && !same_id(new_owner(0), new_manager(0)) { return 27; }
+    require ckb::cell_capacity(source::group_output(0)) >= ckb::cell_capacity(source::group_input(0)) else AccountError::StructuralDrift;
+    require !(op == TRANSFER && !same_id(new_owner(0), new_manager(0))) else AccountError::StructuralDrift;
     if op == RENEW {
-        if new_expiry(0) <= old_expiry(0) { return 27; }
+        require new_expiry(0) > old_expiry(0) else AccountError::StructuralDrift;
         let years = (new_expiry(0) - old_expiry(0) + YEAR - 1) / YEAR;
-        if years > 10 { return 43; }
-        let unpaid = fee_check(due(0, years), false);
-        if unpaid != 0 { return unpaid; }
-        return check_parent(0, false);
+        require years <= 10 else AccountError::TermTooLong;
+        fee_check(due(0, years), false);
+        check_parent(0, false);
+        return;
     }
-    if authorized(old_owner(0), op == TRANSFER) { return 0; }
-    if op == EDIT && authorized(old_manager(0), false) { return 0; }
-    return 29;
+    if authorized(old_owner(0), op == TRANSFER) { return; }
+    if op == EDIT && authorized(old_manager(0), false) { return; }
+    require false else AccountError::Unauthorized;
 }
 
-fn recycle() -> u64 {
-    if !record_ok(0) || !record_ok(1) { return 20; }
+fn recycle() {
+    require !(!record_ok(0) || !record_ok(1)) else AccountError::MalformedAccountData;
     let mut predecessor: u64 = 0;
     if !same_id(old_id(0), new_id(0)) {
-        if !same_id(old_id(1), new_id(0)) { return 25; }
+        require same_id(old_id(1), new_id(0)) else AccountError::LinkedListBroken;
         predecessor = 1;
     }
     let removed = 1 - predecessor;
-    if !same_id(new_next(0), old_next(removed)) { return 25; }
-    if !unchanged_predecessor(predecessor) { return 27; }
+    require same_id(new_next(0), old_next(removed)) else AccountError::LinkedListBroken;
+    require unchanged_predecessor(predecessor) else AccountError::StructuralDrift;
     let id = old_id(removed);
     // The removed id must equal the inclusive high endpoint, which also
     // implies membership of the predecessor's circular interval.
-    if !same_id(id, old_next(predecessor)) { return 25; }
-    if same_id(id, zero_id()) { return 46; }
+    require same_id(id, old_next(predecessor)) else AccountError::LinkedListBroken;
+    require !same_id(id, zero_id()) else AccountError::RootNotRecyclable;
     let when = ckb::input_since_at(source::group_input(removed));
-    if when >> 56 != 64 || (when & 72057594037927935) < old_expiry(removed) + GRACE { return 28; }
-    return 0;
+    require !(when >> 56 != 64 || (when & 72057594037927935) < old_expiry(removed) + GRACE) else AccountError::NotExpired;
 }
 // Walk the account group in transaction order. Witness indices are absolute
 // output positions even when other protocols place outputs first.
@@ -712,30 +518,32 @@ pub action accounts() -> u64 {
     for i in 0..n {
         let cell = source::output(i);
         if ckb::cell_has_type(cell) && ckb::cell_type_hash(cell) == identity {
-            let status = output_check(i);
-            if status != 0 { return status; }
+            output_check(i);
             if outputs == 1 { second = i; }
             outputs += 1;
         }
     }
     let inputs = ckb::cell_count(source::group_input(0));
-    if inputs == 0 { return genesis(); }
+    if inputs == 0 { genesis(); return 0; }
     let uniform = ckb::cell_lock_hash(source::group_input(0));
     for j in 0..outputs {
-        if ckb::cell_lock_hash(source::group_output(j)) != uniform { return 48; }
+        require ckb::cell_lock_hash(source::group_output(j)) == uniform else AccountError::CellLockNotAccountLock;
     }
     let op = operation();
-    if op == 0 { return 23; }
+    require op != 0 else AccountError::UnknownAction;
     if op == REGISTER {
-        if inputs != 1 || outputs != 2 { return 25; }
-        return register_name(second);
+        require !(inputs != 1 || outputs != 2) else AccountError::LinkedListBroken;
+        register_name(second);
+        return 0;
     }
     if op == RECYCLE {
-        if inputs != 2 || outputs != 1 { return 25; }
-        return recycle();
+        require !(inputs != 2 || outputs != 1) else AccountError::LinkedListBroken;
+        recycle();
+        return 0;
     }
-    if inputs != 1 || outputs != 1 { return 27; }
-    return transition(op);
+    require !(inputs != 1 || outputs != 1) else AccountError::StructuralDrift;
+    transition(op);
+    return 0;
 }
 // Resolve a Molecule table or DynVec field inside the transaction serialized
 // by CKB. The transaction and the output WitnessArgs were checked before use.
@@ -773,45 +581,45 @@ fn committed_seconds(index: u64) -> u64 {
     }
     return MAX_VALUE;
 }
-fn commit_check(i: u64) -> u64 {
+fn commit_check(i: u64) {
     let view = source::input(i);
     let start = witness::u32_le(view, 8) + 4;
-    if start + 32 != witness::u32_le(view, 12) { return 36; }
-    if ckb::cell_type_size(source::output(i)) < ARGS + 20 { return 4; }
+    require start + 32 == witness::u32_le(view, 12) else AccountError::CommitMissing;
+    require ckb::cell_type_size(source::output(i)) >= ARGS + 20 else AccountError::Encoding;
     let wanted = commitment(i, start);
     let inputs = ckb::cell_count(source::input(0));
     for k in 0..inputs {
         let cell = source::input(k);
         if ckb::cell_data_size(cell) == 32 && Hash::from_bytes(ckb::cell_data_bytes32(cell, 0)) == wanted {
-            if !same_id(ckb::cell_lock_hash(cell), new_owner(1)) || !consents(k, true) { return 47; }
-            if !relative_delay(ckb::input_since_at(cell), 60) { return 37; }
+            require !(!same_id(ckb::cell_lock_hash(cell), new_owner(1)) || !consents(k, true)) else AccountError::CommitNotOwned;
+            require relative_delay(ckb::input_since_at(cell), 60) else AccountError::CommitTooYoung;
             let now = committed_seconds(k);
-            if now == MAX_VALUE { return 4; }
+            require now != MAX_VALUE else AccountError::Encoding;
             let expiry = new_expiry(1);
-            if expiry < now + YEAR { return 39; }
+            require expiry >= now + YEAR else AccountError::ExpiryTooSoon;
             let years = (expiry - now + YEAR - 1) / YEAR;
-            if years > 10 { return 43; }
-            return fee_check(due(1, years), true);
+            require years <= 10 else AccountError::TermTooLong;
+            fee_check(due(1, years), true);
+            return;
         }
     }
-    return 36;
+    require false else AccountError::CommitMissing;
 }
 
-fn register_name(i: u64) -> u64 {
-    if !record_ok(0) { return 20; }
+fn register_name(i: u64) {
+    require record_ok(0) else AccountError::MalformedAccountData;
     let id = new_id(1);
-    if same_id(id, zero_id()) { return 46; }
-    let invalid = identity_error(new_owner(1));
-    if invalid != 0 { return invalid; }
-    if same_id(new_manager(1), ckb::cell_lock_hash(source::output(i))) { return 44; }
-    if !same_id(new_owner(1), new_manager(1)) { return 27; }
+    require !same_id(id, zero_id()) else AccountError::RootNotRecyclable;
+    check_identity(new_owner(1));
+    require !same_id(new_manager(1), ckb::cell_lock_hash(source::output(i))) else AccountError::OwnerIsCellLock;
+    require same_id(new_owner(1), new_manager(1)) else AccountError::StructuralDrift;
     let low = old_id(0);
     let high = old_next(0);
-    if !between(low, high, id) { return 24; }
-    if !same_id(new_id(0), low) || !same_id(new_next(0), id) || !same_id(new_next(1), high) { return 25; }
-    if !unchanged_predecessor(0) { return 27; }
-    if ckb::cell_capacity(source::output(i)) < 24000000000 { return 35; }
-    let invalid_parent = check_parent(1, true);
-    if invalid_parent != 0 { return invalid_parent; }
-    return commit_check(i);
+    require between(low, high, id) else AccountError::NotInPredecessorRange;
+    require !(!same_id(new_id(0), low) || !same_id(new_next(0), id) || !same_id(new_next(1), high)) else AccountError::LinkedListBroken;
+    require unchanged_predecessor(0) else AccountError::StructuralDrift;
+    require ckb::cell_capacity(source::output(i)) >= 24000000000 else AccountError::InsufficientPrice;
+    check_parent(1, true);
+    commit_check(i);
+    return;
 }

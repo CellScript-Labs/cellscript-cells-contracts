@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: MIT
+// Independent translation of LusoCryptoLabs/cells-contracts, version 3 records.
+// Pin treasury, listing code and price script independently for each deployment.
+module cells::common;
+
+struct ScriptPrefix has fixed, serializable {
+    total: u32,
+    code_offset: u32,
+    kind_offset: u32,
+    args_offset: u32,
+    code_hash: Hash,
+    hash_type: u8,
+    args_bytes: u32,
+}
+pub const ARGS: u64 = encoded_size::<ScriptPrefix>();
+pub const MAX_VALUE: u64 = 18446744073709551615;
+
+pub fn treasury() -> Hash {
+    return Hash::from_bytes(b"\x57\xd9\x26\xa4\x4d\x83\xfc\x13\xb2\x1c\xe0\x37\xb1\xe3\x1f\x42\x23\xe3\xc8\x67\xcf\xa3\xf6\x0e\x13\x24\xd5\xbf\xd5\xcd\x74\x2d");
+}
+
+pub fn listing_code() -> Hash {
+    return Hash::from_bytes(b"\x08\x6c\x8f\x4e\x9d\x42\x72\xe3\xdf\xba\xca\x39\x97\x92\xf7\x30\xe6\x60\x45\x91\xe8\x79\x31\xee\x6d\x67\x04\x7a\x3c\x90\x08\x79");
+}
+
+pub fn price_identity() -> Hash {
+    return Hash::from_bytes(b"\x3f\x1c\x9a\x47\xd6\x66\xbd\x0b\x5f\x9a\x4b\x2b\x3a\xfd\x7c\x20\x21\x62\x80\xdb\xcf\xad\xdd\x13\x74\x87\x80\xcd\xfc\xbb\x75\x86");
+}
+
+pub fn valid_factor(bps: u64) -> bool {
+    return bps >= 126 && bps <= 10000;
+}
+
+pub fn relative_delay(since_value: u64, minimum: u64) -> bool {
+    return since_value >> 56 == 192 && (since_value & 72057594037927935) >= minimum;
+}
+
+pub fn plus(a: u64, b: u64) -> u64 {
+    if MAX_VALUE - a < b { return MAX_VALUE; }
+    return a + b;
+}
+
+// These are the deployment identities known to the upstream revision.
+// The caller is responsible for preventing unsupported public locks as owners.
+pub fn public_payment(i: u64) -> bool {
+    let cell = source::input(i);
+    let code = ckb::cell_lock_code_hash(cell);
+    if code == Hash::from_bytes(b"\xd3\x69\x59\x7f\xf4\x7f\x29\xfb\xc0\xd4\x7d\x2e\x37\x75\x37\x0d\x12\x50\xb8\x51\x40\xc6\x70\xe4\x71\x8a\xf7\x12\x98\x3a\x23\x54") { return true; }
+    if code == Hash::from_bytes(b"\x34\x19\xa1\xc0\x9e\xb2\x56\x7f\x65\x52\xee\x7a\x8e\xcf\xfd\x64\x15\x5c\xff\xe0\xf1\x79\x6e\x6e\x61\xec\x08\x8d\x74\x0c\x13\x56") { return true; }
+    if code == Hash::from_bytes(b"\xbf\x43\xc3\x60\x24\x55\x79\x8c\x1a\x61\xa5\x96\xe0\xd9\x52\x78\x86\x4c\x55\x2f\xaf\xe2\x31\xc0\x63\xb3\xfa\xbf\x97\xa8\xfe\xbc") { return true; }
+    if code == Hash::from_bytes(b"\x58\xc5\xf4\x91\xab\xa6\xd6\x16\x78\xb7\xcf\x7e\xdf\x49\x10\xb1\xf5\xe0\x0e\xc0\xcd\xe2\xf4\x2e\x0a\xbb\x4f\xd9\xaf\xf2\x5a\x63") { return true; }
+    if code == Hash::from_bytes(b"\x86\xa1\xc6\x98\x7a\x4a\xcb\xe1\xa8\x87\xcc\xa4\xc9\xdd\x2a\xc9\xfc\xb0\x74\x05\xbb\xed\xa5\x1b\x86\x1b\x18\xbb\xf7\x49\x2c\x4b") { return true; }
+    if code == Hash::from_bytes(b"\xcd\x69\xba\x81\x6f\x74\x71\xe5\x91\x10\x05\x8a\xa3\x73\x87\xc3\x62\xed\x9a\x24\x0c\xd1\x78\xf7\xbb\x1e\xce\xe3\x86\xcb\x31\xe6") { return true; }
+    if code == Hash::from_bytes(b"\x0f\xb3\x43\x95\x3e\xe7\x8c\x99\x86\xb0\x91\xde\xfb\x62\x52\x15\x4e\x0b\xb5\x10\x44\xfd\x28\x79\xfd\xe5\xb2\x73\x14\x50\x61\x11") { return true; }
+    if code == Hash::from_bytes(b"\xd6\xa5\xa0\xed\xb1\x52\xe8\x8e\x8b\xbc\x70\x2e\x16\x44\x41\xcb\x38\x90\xfa\xe3\x5d\xa6\x72\xb4\x08\xd2\x8c\xa9\xa1\xbd\xe3\xee") { return true; }
+    if code == Hash::from_bytes(b"\xef\xfe\x37\x74\x19\x25\x6d\x15\x0d\x68\x36\x8d\x7c\xb5\x73\x1e\xda\xd3\x9d\x18\x05\xa8\xc2\xc7\x3c\xe8\xe9\x61\x5b\x9f\x98\x78") { return true; }
+    let omni = code == Hash::from_bytes(b"\x9b\x81\x97\x93\xa6\x44\x63\xae\xd7\x7c\x61\x5d\x6c\xb2\x26\xee\xa5\x48\x7c\xcf\xc0\x78\x30\x43\xa5\x87\x25\x4c\xda\x2b\x6f\x26") ||
+        code == Hash::from_bytes(b"\xf3\x29\xef\xfd\x1c\x47\x5a\x29\x78\x45\x3c\x86\x00\xe1\xea\xf0\xbc\x20\x87\xee\x09\x3c\x3e\xe6\x4c\xc9\x6e\xc6\x84\x77\x52\xcb") ||
+        code == Hash::from_bytes(b"\x79\xf9\x0b\xb5\xe8\x92\xd8\x0d\xd2\x13\x43\x9e\xea\xb5\x51\x12\x0e\xb4\x17\x67\x88\x24\xf2\x82\xb4\xff\xb5\xf2\x1b\xad\x2e\x1e") ||
+        code == Hash::from_bytes(b"\x76\x8f\x30\x66\x81\xda\x23\x2c\xeb\x0b\x94\xf4\x36\xc5\xf8\x13\x37\x71\x79\x76\x2a\x83\x1c\x5a\xd8\x79\x7b\xd4\xfd\x2d\x11\x8d") ||
+        code == Hash::from_bytes(b"\x6b\x29\xb6\xf1\x03\x46\xb4\x3c\x54\x0e\x53\x80\x6b\xa8\x8b\xa0\xfe\x3a\x0c\x3a\x29\xd7\x44\x8e\xf5\x55\x84\x0c\x8f\x83\x18\xfa");
+    if !omni { return false; }
+    if ckb::cell_lock_size(cell) <= ARGS + 21 { return true; }
+    return (ckb::cell_lock_u8(cell, ARGS + 21) & 2) != 0;
+}
+
+fn sale_fee(amount: u64) -> u64 {
+    if amount / 100 >= 6300000000 { return amount / 100; }
+    if amount >= 63000000000 { return 6300000000; }
+    return 0;
+}
+
+pub fn offer_amount(i: u64) -> u64 {
+    let mut amount: u64 = 0;
+    for j in 0..8 {
+        amount = amount * 256 + ckb::cell_lock_u8(source::input(i), ARGS + 39 - j);
+    }
+    return amount;
+}
+
+pub fn listing(i: u64, code: Hash) -> bool {
+    let cell = source::input(i);
+    return ckb::cell_lock_size(cell) == ARGS + 40 && ckb::cell_lock_hash_type(cell) as u64 == 1
+        && ckb::cell_lock_code_hash(cell) == code;
+}
+
+// Compare a script hash against the first 32 bytes of this input's lock args.
+pub fn names_hash(i: u64, which: Hash) -> bool {
+    let raw = which.0;
+    for j in 0..32 {
+        if ckb::cell_lock_u8(source::input(i), ARGS + j) != raw[j] as u64 { return false; }
+    }
+    return true;
+}
+
+pub fn cancelled(i: u64) -> bool {
+    let n = ckb::cell_count(source::input(0));
+    for k in 0..n {
+        if names_hash(i, ckb::cell_lock_hash(source::input(k))) && !public_payment(k) { return true; }
+    }
+    return false;
+}
+
+pub fn same_seller(i: u64, j: u64) -> bool {
+    for k in 0..32 {
+        if ckb::cell_lock_u8(source::input(i), ARGS + k) != ckb::cell_lock_u8(source::input(j), ARGS + k) { return false; }
+    }
+    return true;
+}
+
+pub fn pure(i: u64) -> bool {
+    let cell = source::output(i);
+    return !ckb::cell_has_type(cell) && ckb::cell_data_size(cell) == 0;
+}
+
+pub fn paid_treasury() -> u64 {
+    let mut paid: u64 = 0;
+    let n = ckb::cell_count(source::output(0));
+    let wallet = treasury();
+    for i in 0..n {
+        let out = source::output(i);
+        if ckb::cell_lock_hash(out) == wallet && pure(i) {
+            paid = plus(paid, ckb::cell_capacity(out));
+        }
+    }
+    return paid;
+}
+
+pub fn total_fees(code: Hash) -> u64 {
+    let mut owed: u64 = 0;
+    let n = ckb::cell_count(source::input(0));
+    for i in 0..n {
+        if listing(i, code) && !cancelled(i) { owed = plus(owed, sale_fee(offer_amount(i))); }
+    }
+    return owed;
+}
+
+pub fn proceeds(i: u64) -> u64 {
+    let amount = offer_amount(i);
+    return plus(amount - sale_fee(amount), ckb::cell_capacity(source::input(i)));
+}

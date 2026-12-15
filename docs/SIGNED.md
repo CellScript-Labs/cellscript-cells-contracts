@@ -1,17 +1,17 @@
 # Signed registry and sale transactions
 
-A disposable [CKB 0.207.0 node](https://github.com/nervosnetwork/ckb/tree/f7fa4436737756f97a24e254f22c13a36316ecea) committed two deployments and fourteen signed operations. One history uses the original Rust programs. The other uses CellScript [246a0694](../compiler.rev). For each arm the first transaction spends ordinary unlocked development funds, posts the price program, the uniform account Lock and the Type-ID-bound sale code, issues a second Type ID for the namespace, and stores an opening commitment.
+A disposable [CKB 0.207.0 node](https://github.com/nervosnetwork/ckb/tree/f7fa4436737756f97a24e254f22c13a36316ecea) committed two deployments and fourteen signed operations. One history uses the original Rust programs. The other uses CellScript [ff66ab05](../compiler.rev). For each arm the first transaction spends ordinary unlocked development funds, posts the price program, the uniform account Lock and the Type-ID-bound sale code, issues a second Type ID for the namespace, and stores an opening commitment.
 
 | Signed operation | Rust cycles | Native cycles |
 | --- | ---: | ---: |
-| Post the account program and initialize a 50% price factor | 1,733,244 | 1,719,059 |
-| Consume the namespace Type ID to create a sentinel | 2,750,966 | 2,789,957 |
-| Register alice.cell for one year | 1,895,940 | 1,922,298 |
-| Transfer ownership to a listing | 1,798,643 | 1,792,004 |
-| Purchase for 10,000 CKB and pay the sale fee | 1,868,120 | 1,862,138 |
-| Buyer changes records | 1,807,950 | 1,782,766 |
-| Former owner pays to renew the buyer's registration | 1,830,817 | 1,774,235 |
-| **Total** | **13,685,680** | **13,642,457** |
+| Post the account program and initialize a 50% price factor | 1,734,624 | 1,733,579 |
+| Consume the namespace Type ID to create a sentinel | 2,773,119 | 2,768,291 |
+| Register alice.cell for one year | 1,907,754 | 1,921,680 |
+| Transfer ownership to a listing | 1,816,903 | 1,781,800 |
+| Purchase for 10,000 CKB and pay the sale fee | 1,865,064 | 1,847,681 |
+| Buyer changes records | 1,798,622 | 1,753,590 |
+| Former owner pays to renew the buyer's registration | 1,814,770 | 1,787,947 |
+| **Total** | **13,710,856** | **13,594,568** |
 
 The [history](signed.json) gives whole-transaction dry-run cycles including system programs. The two arms use independent ephemeral keys, profile identities and transaction hashes. The [paired VM measurements](measurements.json) isolate program costs under controlled inputs.
 

@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MIT
+// Independent translation of LusoCryptoLabs/cells-contracts, version 3 records.
+// Pin treasury, listing code and price script independently for each deployment.
+module cells::price;
+
+error PriceError {
+    BadArgs = 2,
+    Arity = 3,
+    LockChanged = 4,
+    CapacityShrunk = 5,
+    BadData = 6,
+    Step = 7,
+    Cooldown = 8,
+}
+
+use cells::common::{
+    ARGS, valid_factor, relative_delay,
+};
+
+// The price singleton hashes the first packed CellInput and absolute output position.
+struct PriceSeed has copy, drop, store, fixed, serializable, non_linear {
+    since_value: u64,
+    previous_tx: Hash,
+    previous_index: u32,
+    output_index: u64,
+}
+
+fn price_id() -> bool {
+    let first = source::input(0);
+    let singleton = source::group_output(0);
+    if ckb::cell_type_size(singleton) != ARGS + 32 { return false; }
+    let count = ckb::cell_count(source::output(0));
+    let own = ckb::current_script_hash();
+    for i in 0..count {
+        let cell = source::output(i);
+        if ckb::cell_has_type(cell) && ckb::cell_type_hash(cell) == own {
+            let seed = new PriceSeed {
+                since_value: ckb::input_since_at(first),
+                previous_tx: ckb::input_out_point_tx_hash(first),
+                previous_index: ckb::input_out_point_index(first),
+                output_index: i,
+            };
+            let id = ckb::hash_data_packed(seed).0;
+            for j in 0..32 {
+                if ckb::cell_type_u8(singleton, ARGS + j) != id[j] as u64 { return false; }
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+pub action price() -> u64 {
+    require ckb::cell_count(source::group_output(0)) == 1 else PriceError::Arity;
+    let after = source::group_output(0);
+    require !(ckb::cell_data_size(after) != 5 || ckb::cell_data_u8(after, 0) != 1) else PriceError::BadData;
+    let next = ckb::cell_data_u32_le(after, 1) as u64;
+    require valid_factor(next) else PriceError::BadData;
+    let inputs = ckb::cell_count(source::group_input(0));
+    if inputs == 0 {
+        require price_id() else PriceError::BadArgs;
+        return 0;
+    }
+    require inputs == 1 else PriceError::Arity;
+    let before = source::group_input(0);
+    require ckb::cell_lock_hash(before) == ckb::cell_lock_hash(after) else PriceError::LockChanged;
+    require ckb::cell_capacity(before) <= ckb::cell_capacity(after) else PriceError::CapacityShrunk;
+    require !(ckb::cell_data_size(before) != 5 || ckb::cell_data_u8(before, 0) != 1) else PriceError::BadData;
+    let old = ckb::cell_data_u32_le(before, 1) as u64;
+    require valid_factor(old) else PriceError::BadData;
+    require !(next * 16 < old * 15 || next * 16 > old * 17) else PriceError::Step;
+    require relative_delay(ckb::input_since_at(before), 21600) else PriceError::Cooldown;
+    return 0;
+}

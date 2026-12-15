@@ -23,7 +23,7 @@ pub fn build(folder: &Path, native: bool, name: &str, treasury: &str, sale: &str
         ensure!(status.success(), "reference build failed");
         return Ok(fs::read(binary)?);
     }
-    let mut source = fs::read_to_string("src/contracts.cell")?;
+    let mut source = fs::read_to_string("src/common.cell")?;
     let literal =
         |hex: &str| -> Result<String> { Ok(decode_hex(hex)?.iter().map(|b| format!("\\x{b:02x}")).collect()) };
     for (old, next) in [
@@ -40,8 +40,15 @@ pub fn build(folder: &Path, native: bool, name: &str, treasury: &str, sale: &str
     }
     let src = folder.join(format!("src-{name}"));
     fs::create_dir_all(&src)?;
-    let path = src.join("contracts.cell");
-    fs::write(&path, source)?;
+    let module = match name {
+        "sale-lock" | "account-lock" => "locks",
+        "price-cell-type" => "price",
+        "account-cell-type" => "contracts",
+        _ => bail!("unknown entry"),
+    };
+    let path = src.join(format!("{module}.cell"));
+    fs::write(src.join("common.cell"), source)?;
+    fs::copy(format!("src/{module}.cell"), &path)?;
     let opts = CompileOptions {
         target: Some("riscv64-elf".into()),
         target_profile: Some(if name == "sale-lock" { "ckb-type-hash" } else { "ckb" }.into()),

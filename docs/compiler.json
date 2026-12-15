@@ -2,7 +2,7 @@
   {
     "artifact_metadata_schema": 1,
     "checker_passed": true,
-    "compiler": "246a0694582619ed54f2f2d2f53d1fc730713fe9",
+    "compiler": "ff66ab053e07440c522b0b68929be8cb2570d69d",
     "direct_group": {
       "active_script_group": "type-group",
       "cell_dep_sources": [],
@@ -127,17 +127,17 @@
       "lifecycle_ops": [],
       "process_ops": []
     },
-    "elf_bytes": 14656,
-    "elf_sha256": "8004dac63a3d4d74019e260da31a823f767d57f981e3b8b17866bb0976831167",
+    "elf_bytes": 14320,
+    "elf_sha256": "37a0c9bbd0d50d31c44fd56a47e5c7116357257e3fae31e30dd0749105d0f5f3",
     "entry": "price-cell-type",
-    "proof_records": 26,
+    "proof_records": 37,
     "semantic_equivalence_claimed": false,
     "strict_issues": 0
   },
   {
     "artifact_metadata_schema": 1,
     "checker_passed": true,
-    "compiler": "246a0694582619ed54f2f2d2f53d1fc730713fe9",
+    "compiler": "ff66ab053e07440c522b0b68929be8cb2570d69d",
     "direct_group": {
       "active_script_group": "lock-group",
       "cell_dep_sources": [],
@@ -229,17 +229,17 @@
       "lifecycle_ops": [],
       "process_ops": []
     },
-    "elf_bytes": 18128,
-    "elf_sha256": "708144e23f495b71865809e1a48d28b9a1e7358ea818a05faf856eab9d2e53f7",
+    "elf_bytes": 18192,
+    "elf_sha256": "b7325b00626fdd1e5278948a8f00ddec9778d02ba60a1b5cb7dab30e8c619517",
     "entry": "sale-lock",
-    "proof_records": 59,
+    "proof_records": 63,
     "semantic_equivalence_claimed": false,
     "strict_issues": 0
   },
   {
     "artifact_metadata_schema": 1,
     "checker_passed": true,
-    "compiler": "246a0694582619ed54f2f2d2f53d1fc730713fe9",
+    "compiler": "ff66ab053e07440c522b0b68929be8cb2570d69d",
     "direct_group": {
       "active_script_group": "lock-group",
       "cell_dep_sources": [],
@@ -267,7 +267,7 @@
   {
     "artifact_metadata_schema": 1,
     "checker_passed": true,
-    "compiler": "246a0694582619ed54f2f2d2f53d1fc730713fe9",
+    "compiler": "ff66ab053e07440c522b0b68929be8cb2570d69d",
     "direct_group": {
       "active_script_group": "type-group",
       "cell_dep_sources": [],
@@ -279,8 +279,7 @@
       ],
       "header_dep_sources": [],
       "input_sources": [
-        "GroupInput",
-        "Input"
+        "GroupInput"
       ],
       "output_sources": [
         "GroupOutput",
@@ -290,7 +289,6 @@
         "CurrentScript",
         "GroupInput",
         "GroupOutput",
-        "Input",
         "Output",
         "SourceView"
       ],
@@ -476,10 +474,10 @@
       "lifecycle_ops": [],
       "process_ops": []
     },
-    "elf_bytes": 53608,
-    "elf_sha256": "6b12a273975e93754f90a5202950b86b6169e47d082b2ea97a36aa54ba6323dd",
+    "elf_bytes": 53736,
+    "elf_sha256": "6a069f5c4106d9877a675592570a232077c14007c6f531999e35af38449e105c",
     "entry": "account-cell-type",
-    "proof_records": 313,
+    "proof_records": 392,
     "semantic_equivalence_claimed": false,
     "strict_issues": 0
   }
